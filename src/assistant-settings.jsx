@@ -15,7 +15,7 @@ function loadSettings(key) {
 
 function demoCode() {
   const random = crypto.getRandomValues(new Uint32Array(1))[0];
-  return { code: String(random % 1_000_000).padStart(6, '0'), expires: Date.now() + 5 * 60_000 };
+  return { code: String(random % 1_000_000).padStart(6, '0'), expires: Date.now() + 5 * 60_000, entered: '' };
 }
 
 export function AssistantSettings({ user, space }) {
@@ -59,21 +59,28 @@ export function AssistantSettings({ user, space }) {
     else setCode(channel, demoCode());
   }
 
+  function enterCode(channel, value) {
+    const entered = value.replace(/\D/g, '').slice(0, 6);
+    setChallenges((current) => ({ ...current, [channel]: { ...current[channel], entered } }));
+    if (otpErrors[channel]) setOtpErrors((current) => ({ ...current, [channel]: '' }));
+  }
+
   function verify(event, channel) {
     event.preventDefault();
     setError('');
     const challenge = challenges[channel];
+    if (challenge.entered.length !== 6) return;
     const report = (message) => setOtpErrors((current) => ({ ...current, [channel]: message }));
     if (Date.now() >= challenge.expires) {
       report(t('Kode demo kedaluwarsa. Buat kode baru.', 'The demo code expired. Generate a new code.'));
       return;
     }
-    if (String(new FormData(event.currentTarget).get('code')).trim() !== challenge.code) {
+    if (challenge.entered !== challenge.code) {
       report(t('Kode belum cocok.', 'The code does not match.'));
       return;
     }
     if (storeSettings({ links: { [channel]: true } }, report)) {
-      event.currentTarget.closest('.assistant-connection').querySelector('.assistant-switch').focus({ preventScroll: true });
+      event.currentTarget.closest('.assistant-connection').querySelector('.assistant-connection-control').focus({ preventScroll: true });
       setCode(channel, null);
     }
   }
@@ -109,22 +116,26 @@ export function AssistantSettings({ user, space }) {
         {channels.map(({ id, name, Icon }) => {
           const enabled = Boolean(settings.links?.[id]);
           const challenge = challenges[id];
-          return <li key={id} className="assistant-connection">
+          return <li key={id} className="assistant-connection" data-verifying={Boolean(challenge)}>
             <div className="assistant-connection-row">
               <span className="section-icon section-icon-blue"><Icon size={19} aria-hidden="true" /></span>
               <span><strong>{name}</strong><small role="status">{challenge ? t('Menunggu verifikasi', 'Awaiting verification')
                 : enabled ? t('Aktif · demo', 'On · demo') : t('Nonaktif', 'Off')}</small></span>
-              <button type="button" role="switch" className="assistant-switch" aria-checked={enabled} aria-label={`${name} demo`}
-                onClick={() => toggle(id)}><span /></button>
+              <button type="button" role={challenge ? undefined : 'switch'}
+                className={`assistant-connection-control ${challenge ? 'button button-secondary assistant-cancel' : 'assistant-switch'}`}
+                aria-checked={challenge ? undefined : enabled}
+                aria-label={challenge ? t(`Batalkan verifikasi ${name}`, `Cancel ${name} verification`) : `${name} demo`}
+                onClick={() => toggle(id)}>{challenge ? t('Batalkan', 'Cancel') : <span />}</button>
             </div>
             {challenge && <form className="form assistant-otp" key={challenge.expires} onSubmit={(event) => verify(event, id)}>
               <div className="demo-note"><ShieldCheck size={18} aria-hidden="true" /><p>{t('Kode demo', 'Demo code')} <strong className="otp-code">{challenge.code}</strong>
                 <small>{t('Berlaku selama 5 menit.', 'Valid for 5 minutes.')}</small></p></div>
-              <label>{t('Masukkan kode OTP', 'Enter OTP')}<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoFocus /></label>
+              <label>{t('Masukkan kode OTP', 'Enter OTP')}<input name="code" inputMode="numeric" pattern="[0-9]{6}" required autoFocus
+                value={challenge.entered} onChange={(event) => enterCode(id, event.target.value)} /></label>
               <Feedback error={otpErrors[id]} />
               <div className="form-actions">
                 <button type="button" className="text-button" onClick={() => setCode(id, demoCode())}>{t('Buat kode baru', 'Generate new code')}</button>
-                <button className="button button-primary">{t('Verifikasi demo', 'Verify demo')}</button>
+                <button type="submit" className="button button-primary" disabled={challenge.entered.length !== 6}>{t('Verifikasi demo', 'Verify demo')}</button>
               </div>
             </form>}
           </li>;
