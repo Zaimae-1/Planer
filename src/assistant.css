@@ -109,9 +109,13 @@
 .assistant-connection-row > span:nth-child(2) { flex: 1; display: grid; gap: 3px; }
 .assistant-connection-row small { color: var(--muted); font-size: .74rem; }
 .assistant-switch {
-  width: 42px; height: 25px; padding: 3px; border: 0; border-radius: 20px; background: #676c83;
+  --switch-track: #676c83;
+  --switch-hover: #4b526d;
+  width: 44px; height: 27px; padding: 4px; border: 0; border-radius: 20px; background: var(--switch-track);
+  transition: background-color var(--motion-hover) var(--motion-ease), box-shadow var(--motion-hover) var(--motion-ease);
 }
-.assistant-switch[aria-checked="true"] { background: var(--blue); }
+.assistant-switch[aria-checked="true"] { --switch-track: var(--blue); --switch-hover: var(--blue-dark); }
+.assistant-switch:hover { background: var(--switch-hover); box-shadow: 0 0 0 3px var(--blue-soft); }
 .assistant-switch span {
   display: block; width: 19px; height: 19px; border-radius: 50%; background: white;
   transition: transform var(--motion-hover) var(--motion-ease);

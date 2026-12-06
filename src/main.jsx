@@ -149,7 +149,7 @@ function WorkspaceApp() {
             : teamPage && space.kind === 'personal' ? <main className="page inner-page"><ChooseTeam page={activePage} spaces={spaces} onCreate={onCreate} /></main>
               : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} assistantHost={setChatAssistantHost} />
                 : activePage === '/invite' ? <InvitePage user={user} members={members} space={space} />
-                  : activePage === '/agenda' ? <AllAgenda workspace={workspace} error={error} />
+                  : activePage === '/agenda' ? <AllAgenda workspace={workspace} error={error} refresh={refresh} />
                     : <Dashboard user={user} workspace={workspace} refresh={refresh} networkError={error}
                       dateParam={route.searchParams.get('date')} onCloseLinkedDate={closeLinkedDate} />}
         </React.Fragment>

@@ -52,7 +52,7 @@ export async function animateOut(element, complete) {
   if (element.isConnected) complete();
 }
 
-export function Dialog({ children, className, titleId, close, onEscape }) {
+export function Dialog({ children, className, titleId, close, onEscape, dismissDisabled }) {
   const ref = useRef(null);
   const outside = useRef(false);
   useLayoutEffect(() => {
@@ -60,7 +60,9 @@ export function Dialog({ children, className, titleId, close, onEscape }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  const dismiss = () => animateOut(ref.current, close);
+  const dismiss = () => {
+    if (!dismissDisabled) animateOut(ref.current, close);
+  };
   return <dialog ref={ref} className={`animated-dialog ${className}`} aria-labelledby={titleId}
     onCancel={(event) => { event.preventDefault(); (onEscape || dismiss)(); }}
     onPointerDown={(event) => { outside.current = !event.target.closest('[data-dialog-panel]'); }}
@@ -72,11 +74,11 @@ export function Dialog({ children, className, titleId, close, onEscape }) {
   </dialog>;
 }
 
-export function Modal({ children, title, close }) {
+export function Modal({ children, title, close, dismissDisabled, className = '' }) {
   const titleId = useId();
-  return <Dialog titleId={titleId} className="modal" close={close}>{(dismiss) => (
+  return <Dialog titleId={titleId} className={`modal ${className}`} close={close} dismissDisabled={dismissDisabled}>{(dismiss) => (
     <div className="modal-content" data-dialog-panel>
-      <div className="modal-heading"><h2 id={titleId}>{title}</h2><IconButton label={t('Tutup', 'Close')} onClick={dismiss}><X size={19} /></IconButton></div>
+      <div className="modal-heading"><h2 id={titleId}>{title}</h2><IconButton label={t('Tutup', 'Close')} disabled={dismissDisabled} onClick={dismiss}><X size={19} /></IconButton></div>
       {children(dismiss)}
     </div>
   )}</Dialog>;

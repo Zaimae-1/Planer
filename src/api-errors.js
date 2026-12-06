@@ -1,4 +1,6 @@
 export const englishErrors = {
+  "Pilih ruang untuk menghapus agenda.": "Choose a workspace before deleting agendas.",
+  "Pilih agenda selesai atau semua agenda.": "Choose completed agendas or all agendas.",
   "Username harus berisi 3–30 huruf, angka, titik, setrip, atau garis bawah.": "Use 3–30 letters, numbers, dots, hyphens, or underscores for the username.",
   "Masukkan alamat email yang valid.": "Enter a valid email address.",
   "Masukkan nomor HP yang valid.": "Enter a valid phone number.",

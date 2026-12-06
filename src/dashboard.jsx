@@ -3,9 +3,9 @@ import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock3, Flag, Li
 import { dateKey, fromKey, utcDate } from '../shared/dates.js';
 import { holidays } from './holidays.js';
 import { api, Feedback, IconButton, MemberRow, spaceHref } from './ui.jsx';
-import { AgendaDialog } from './events.jsx';
+import { AgendaDialog, saveAgenda } from './events.jsx';
 import { priorities } from './event-fields.jsx';
-import { agendaStart, eventActivities, formatEventTime } from './event-time.js';
+import { agendaStart, formatEventTime } from './event-time.js';
 import { formatDate, t } from './i18n.js';
 
 const monthLabel = (date) => formatDate(date, { month: 'long', year: 'numeric' });
@@ -123,15 +123,7 @@ export function Dashboard({ user, workspace, refresh, networkError, dateParam, o
     if (form.remove) {
       await api(`/events/${form.id}`, 'DELETE', undefined, { space: space.id });
     } else {
-      if (form.id) {
-        const { activities, ...values } = fields;
-        const changes = Object.fromEntries(Object.entries(values).filter(([name, value]) => (form[name] ?? '') !== value));
-        if (JSON.stringify(eventActivities(form)) !== JSON.stringify(activities)) changes.activities = activities;
-        if (!Object.keys(changes).length) return;
-        await api(`/events/${form.id}`, 'PATCH', changes, { space: space.id });
-      } else {
-        await api('/events', 'POST', fields, { space: space.id });
-      }
+      await saveAgenda(space.id, form, fields);
       if (fields.date !== agenda.date) {
         setAgenda((current) => current && { ...current, date: fields.date });
         setMonth(fromKey(fields.date.slice(0, 7) + '-01'));

@@ -190,29 +190,31 @@ export function NoteEditor({ note, busy, dirty, saving, focusTitle, error, onTit
       }
     }}>
       <header className="note-editor-header">
-        <div className="note-document-bar">
-          <p className="note-save-state" role="status">
-            {dirty ? <CircleAlert size={15} /> : <Check size={15} />}
-            {saving ? t('Menyimpan…', 'Saving…') : dirty ? t('Perubahan belum disimpan', 'Unsaved changes') : t('Tersimpan', 'Saved')}
-          </p>
-          <div className="note-toolbar-actions">
-            <IconButton label={t('Hapus catatan', 'Delete note')} disabled={busy} onClick={onDelete}><Trash2 size={17} /></IconButton>
-            <button className="button button-primary" disabled={disabled || !dirty}><Save size={16} />{t('Simpan', 'Save')}</button>
+        <div className="note-toolbar-row">
+          <div className="note-format-bar" aria-label={t('Alat menulis', 'Writing tools')} role="group">
+            <div className="note-tool-group">
+              <IconButton label={t('Batalkan tindakan', 'Undo')} disabled={disabled || !tools?.undo} onMouseDown={keepSelection}
+                onClick={() => editor.chain().focus().undo().run()}><Undo2 size={16} /></IconButton>
+              <IconButton label={t('Ulangi tindakan', 'Redo')} disabled={disabled || !tools?.redo} onMouseDown={keepSelection}
+                onClick={() => editor.chain().focus().redo().run()}><Redo2 size={16} /></IconButton>
+            </div>
+            {[formatTools, listTools].map((group) => <div className="note-tool-group" key={group[0][0]}>
+              {group.map(([name, Icon, id, en, command]) => <IconButton key={name} label={t(id, en)}
+                disabled={disabled} aria-pressed={Boolean(tools?.active[name])}
+                onMouseDown={keepSelection} onClick={() => editor.chain().focus()[command]().run()}><Icon size={16} /></IconButton>)}
+            </div>)}
+            <InsertTools editor={editor} disabled={disabled} />
           </div>
-        </div>
-        <div className="note-format-bar" aria-label={t('Alat menulis', 'Writing tools')} role="group">
-          <div className="note-tool-group">
-            <IconButton label={t('Batalkan tindakan', 'Undo')} disabled={disabled || !tools?.undo} onMouseDown={keepSelection}
-              onClick={() => editor.chain().focus().undo().run()}><Undo2 size={16} /></IconButton>
-            <IconButton label={t('Ulangi tindakan', 'Redo')} disabled={disabled || !tools?.redo} onMouseDown={keepSelection}
-              onClick={() => editor.chain().focus().redo().run()}><Redo2 size={16} /></IconButton>
+          <div className="note-document-bar">
+            <p className="note-save-state" role="status">
+              {dirty ? <CircleAlert size={15} /> : <Check size={15} />}
+              {saving ? t('Menyimpan…', 'Saving…') : dirty ? t('Belum disimpan', 'Unsaved') : t('Tersimpan', 'Saved')}
+            </p>
+            <div className="note-toolbar-actions">
+              <IconButton label={t('Hapus catatan', 'Delete note')} disabled={busy} onClick={onDelete}><Trash2 size={17} /></IconButton>
+              <button className="button button-primary" disabled={disabled || !dirty}><Save size={16} />{t('Simpan', 'Save')}</button>
+            </div>
           </div>
-          {[formatTools, listTools].map((group) => <div className="note-tool-group" key={group[0][0]}>
-            {group.map(([name, Icon, id, en, command]) => <IconButton key={name} label={t(id, en)}
-              disabled={disabled} aria-pressed={Boolean(tools?.active[name])}
-              onMouseDown={keepSelection} onClick={() => editor.chain().focus()[command]().run()}><Icon size={16} /></IconButton>)}
-          </div>)}
-          <InsertTools editor={editor} disabled={disabled} />
         </div>
         {tools?.table && <div className="note-table-bar" role="group" aria-label={t('Alat tabel', 'Table tools')}>
           {tableTools.map(([Icon, id, en, command]) => <button type="button" className="button" key={en}
@@ -227,14 +229,17 @@ export function NoteEditor({ note, busy, dirty, saving, focusTitle, error, onTit
       {contentError && <Feedback error={t('Format catatan ini tidak dapat dibuka.', 'This note format could not be opened.')} />}
       <div className="note-sheet">
         <div className="note-paper">
-          <textarea className="note-title" aria-label={t('Judul catatan', 'Note title')} rows={1} ref={title}
-            value={note.title} maxLength={120} required disabled={disabled} onChange={(event) => onTitle(event.target.value.replace(/[\r\n]+/g, ' '))}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              editor.commands.focus('start');
-            }} />
-          {!contentError && <EditorContent editor={editor} />}
+          <div className="note-title-area">
+            <div aria-hidden="true">{note.title || t('Judul catatan', 'Note title')}</div>
+            <textarea className="note-title" aria-label={t('Judul catatan', 'Note title')} placeholder={t('Judul catatan', 'Note title')} rows={1} ref={title}
+              value={note.title} maxLength={120} required disabled={disabled} onChange={(event) => onTitle(event.target.value.replace(/[\r\n]+/g, ' '))}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                editor.commands.focus('start');
+              }} />
+          </div>
+          {!contentError && <EditorContent className="note-document-body" editor={editor} />}
         </div>
         <footer className="note-editor-footer"><span>A4</span><span>{t(`${tools?.words || 0} kata`, `${tools?.words || 0} ${tools?.words === 1 ? 'word' : 'words'}`)}</span></footer>
       </div>

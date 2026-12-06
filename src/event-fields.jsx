@@ -156,7 +156,7 @@ function EventTime({ time, row, describedBy, index }) {
   </div>;
 }
 
-export function EventFields({ event }) {
+export function EventFields({ event, focusTitle }) {
   const dateId = useId();
   const timeHint = useId();
   const [activities, setActivities] = useState(() => eventActivities(event).map((item, key) => ({ ...item, key })));
@@ -185,7 +185,7 @@ export function EventFields({ event }) {
   }
 
   return <>
-    <label>{t('Judul agenda', 'Agenda title')}<input name="title" defaultValue={event.title} maxLength={100} placeholder={t('Contoh: Perjalanan ke Surabaya', 'e.g. Trip to Surabaya')} required data-editor-focus /></label>
+    <label>{t('Judul agenda', 'Agenda title')}<input name="title" defaultValue={event.title} maxLength={100} placeholder={t('Contoh: Perjalanan ke Surabaya', 'e.g. Trip to Surabaya')} required data-editor-focus autoFocus={focusTitle} /></label>
     <div className="form-row">
       <EventDate initial={event.date} id={dateId} />
       <EventPriority initial={event.priority} />

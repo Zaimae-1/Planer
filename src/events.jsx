@@ -2,9 +2,17 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarDays, CalendarPlus, Clock3, Flag, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { fromKey } from '../shared/dates.js';
 import { EventFields, priorities } from './event-fields.jsx';
-import { agendaStart, formatEventTime, toEventTime } from './event-time.js';
+import { agendaStart, eventActivities, formatEventTime, toEventTime } from './event-time.js';
 import { formatDate, t } from './i18n.js';
-import { animateOut, Dialog, Feedback, IconButton } from './ui.jsx';
+import { animateOut, api, Dialog, Feedback, IconButton, Modal } from './ui.jsx';
+
+export async function saveAgenda(space, event, fields) {
+  if (!event.id) return api('/events', 'POST', fields, { space });
+  const { activities, ...values } = fields;
+  const changes = Object.fromEntries(Object.entries(values).filter(([name, value]) => (event[name] ?? '') !== value));
+  if (JSON.stringify(eventActivities(event)) !== JSON.stringify(activities)) changes.activities = activities;
+  if (Object.keys(changes).length) await api(`/events/${event.id}`, 'PATCH', changes, { space });
+}
 
 function DayDetails({ holidays, events, pending, onAdd, onEdit, onToggle, onRemove, error, editorOpen, addButton }) {
   return <>
@@ -34,12 +42,9 @@ function DayDetails({ holidays, events, pending, onAdd, onEdit, onToggle, onRemo
   </>;
 }
 
-function EventEditor({ event, panel, close, onSave }) {
+function EventForm({ event, close, onSave, onBusyChange, focusTitle }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const titleId = useId();
-  const title = event.remove ? t('Hapus agenda?', 'Delete agenda?') : event.id ? t('Edit agenda', 'Edit agenda') : t('Tambah agenda', 'Add agenda');
-  const Icon = event.remove ? Trash2 : event.id ? Pencil : CalendarPlus;
   async function submit(e) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -53,22 +58,21 @@ function EventEditor({ event, panel, close, onSave }) {
     }
     setError('');
     setBusy(true);
+    onBusyChange?.(true);
     try {
       await onSave(event.remove ? null : {
         title: data.get('title').trim(), date: data.get('date'), priority: data.get('priority'), notes: data.get('notes').trim(), activities,
       });
     }
     catch (error) { setError(error.message); }
-    finally { setBusy(false); }
+    finally {
+      setBusy(false);
+      onBusyChange?.(false);
+    }
   }
-  return <section className="agenda-editor" ref={panel} aria-labelledby={titleId}>
-    <header className="agenda-editor-heading">
-      <span className={`section-icon ${event.remove ? 'section-icon-orange' : 'section-icon-blue'}`}><Icon size={21} aria-hidden="true" /></span>
-      <h3 id={titleId}>{title}</h3>
-    </header>
-    <form className="form agenda-form" onSubmit={submit}>
+  return <form className="form agenda-form" onSubmit={submit}>
       <div className="agenda-editor-fields">
-        {event.remove ? <p className="muted">{t(`Agenda “${event.title}” akan dihapus dari kalender.`, `“${event.title}” will be removed from the calendar.`)}</p> : <EventFields event={event} />}
+        {event.remove ? <p className="muted">{t(`Agenda “${event.title}” akan dihapus dari kalender.`, `“${event.title}” will be removed from the calendar.`)}</p> : <EventFields event={event} focusTitle={focusTitle} />}
       </div>
       <footer className="agenda-editor-footer">
         <Feedback error={error} />
@@ -80,7 +84,30 @@ function EventEditor({ event, panel, close, onSave }) {
           </button>
         </div>
       </footer>
-    </form>
+  </form>;
+}
+
+export function EditAgendaDialog({ event, close, onSave }) {
+  const [busy, setBusy] = useState(false);
+  return <Modal title={t('Edit agenda', 'Edit agenda')} close={close} className="agenda-edit-modal" dismissDisabled={busy}>
+    {(dismiss) => <EventForm event={event} close={dismiss} focusTitle onBusyChange={setBusy}
+      onSave={async (fields) => {
+        await onSave(fields);
+        close();
+      }} />}
+  </Modal>;
+}
+
+function EventEditor({ event, panel, close, onSave }) {
+  const titleId = useId();
+  const title = event.remove ? t('Hapus agenda?', 'Delete agenda?') : event.id ? t('Edit agenda', 'Edit agenda') : t('Tambah agenda', 'Add agenda');
+  const Icon = event.remove ? Trash2 : event.id ? Pencil : CalendarPlus;
+  return <section className="agenda-editor" ref={panel} aria-labelledby={titleId}>
+    <header className="agenda-editor-heading">
+      <span className={`section-icon ${event.remove ? 'section-icon-orange' : 'section-icon-blue'}`}><Icon size={21} aria-hidden="true" /></span>
+      <h3 id={titleId}>{title}</h3>
+    </header>
+    <EventForm event={event} close={close} onSave={onSave} />
   </section>;
 }
 

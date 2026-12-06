@@ -203,6 +203,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/spaces", a.endpoint(a.addSpace, "signed", 20))
 	mux.HandleFunc("GET /api/workspace", a.endpoint(a.workspace, "space", 0))
 	mux.HandleFunc("POST /api/events", a.endpoint(a.addEvent, "space", 0))
+	mux.HandleFunc("DELETE /api/events", a.endpoint(a.deleteEvents, "space", 0))
 	mux.HandleFunc("PATCH /api/events/{id}", a.endpoint(a.updateEvent, "space", 0))
 	mux.HandleFunc("DELETE /api/events/{id}", a.endpoint(a.deleteEvent, "space", 0))
 	mux.HandleFunc("GET /api/documents", a.endpoint(a.documents, "space", 0))

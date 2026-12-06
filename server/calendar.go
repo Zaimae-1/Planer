@@ -191,6 +191,25 @@ func (a *app) deleteEvent(w http.ResponseWriter, r *http.Request, user *account)
 	return nil
 }
 
+func (a *app) deleteEvents(w http.ResponseWriter, r *http.Request, user *account) error {
+	if r.Header.Get("X-Planer-Workspace") == "" {
+		return invalid("Pilih ruang untuk menghapus agenda.")
+	}
+	mode := r.URL.Query().Get("mode")
+	if mode != "completed" && mode != "all" {
+		return invalid("Pilih agenda selesai atau semua agenda.")
+	}
+	result, err := a.db.ExecContext(r.Context(), "DELETE FROM events WHERE team = $1 AND (NOT $2 OR done)", user.team, mode == "completed")
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	return respond(w, http.StatusOK, map[string]int64{"deleted": count})
+}
+
 func (a *app) workspace(w http.ResponseWriter, _ *http.Request, user *account) error {
 	if _, err := a.db.Exec("UPDATE accounts SET seen = $1 WHERE id = $2 AND seen < $3",
 		timestamp(), user.ID, time.Now().Add(-10*time.Second).UnixMilli()); err != nil {
