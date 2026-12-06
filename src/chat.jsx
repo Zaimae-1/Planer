@@ -25,7 +25,7 @@ function encodeFile(file) {
   });
 }
 
-export function Chat({ user, members, space, initialMessages = null }) {
+export function Chat({ user, members, space, initialMessages = null, assistantHost }) {
   const [messages, setMessages] = useState(() => initialMessages ?? []);
   const [loaded, setLoaded] = useState(initialMessages !== null);
   const [loadError, setLoadError] = useState('');
@@ -110,7 +110,7 @@ export function Chat({ user, members, space, initialMessages = null }) {
 
   async function send(event) {
     event.preventDefault();
-    if (busy || recording.recording || (!file && !text.trim())) return;
+    if (busy || recording.recording || recording.checking || (!file && !text.trim())) return;
     setBusy(true);
     setError('');
     try {
@@ -146,6 +146,7 @@ export function Chat({ user, members, space, initialMessages = null }) {
           <span className="section-icon chat-emblem"><MessageCircle size={24} /></span>
           <div className="chat-title"><h1>{space.name}</h1><p>{t(`${members.length} anggota`, `${members.length} members`)} <span aria-hidden="true">·</span> <span className="online">{online} online</span></p></div>
           <IconButton className="chat-members-toggle" label={t("Lihat anggota grup", "View group members")} onClick={() => setShowMembers(true)}><UsersRound size={20} /></IconButton>
+          <span className="chat-assistant-slot" ref={assistantHost} />
         </header>
         {pins.length > 0 && <div className="pin-area">
           <button className="pin-bar" aria-expanded={showPins} onClick={() => setShowPins(!showPins)}>
@@ -162,6 +163,7 @@ export function Chat({ user, members, space, initialMessages = null }) {
           }} />
         <form className="chat-composer" onSubmit={send}>
           <Feedback error={error || (loaded ? loadError : '')} />
+          {recording.checking && <p className="muted" role="status">{t('Memeriksa rekaman…', 'Checking the recording…')}</p>}
           {reply && <div className="compose-preview"><Reply size={17} /><span><strong>{t(`Balas ${reply.name}`, `Reply to ${reply.name}`)}</strong><small>{messagePreview(reply)}</small></span><IconButton label={t("Batalkan balasan", "Cancel reply")} onClick={() => setReply(null)}><X size={17} /></IconButton></div>}
           {file && <div className="compose-preview">{file.type.startsWith('image/') && fileURL ? <img src={fileURL} alt="" /> : file.type.startsWith('video/') ? <Video size={19} /> : <FileAudio2 size={19} />}
             <span><strong>{file.name}</strong><small>{Math.ceil(file.size / 1024)} KB</small></span><IconButton label={t("Lepas lampiran", "Remove attachment")} onClick={() => { setFile(null); setFileURL(''); }}><X size={17} /></IconButton></div>}
@@ -171,12 +173,12 @@ export function Chat({ user, members, space, initialMessages = null }) {
             <button type="button" className="button button-primary" onClick={() => recording.stop()}><Square size={14} /> {t("Selesai", "Done")}</button></div> :
             <div className="composer-row">
               <input type="file" ref={upload} accept="image/*,video/*,audio/*" hidden onChange={(event) => { chooseFile(event.target.files[0]); event.target.value = ''; }} />
-              <IconButton label={t("Lampirkan foto, video, atau audio", "Attach a photo, video, or audio file")} onClick={() => upload.current.click()} disabled={busy}><Paperclip size={20} /></IconButton>
+              <IconButton label={t("Lampirkan foto, video, atau audio", "Attach a photo, video, or audio file")} onClick={() => upload.current.click()} disabled={busy || recording.checking}><Paperclip size={20} /></IconButton>
               <IconButton label={t("Pilih emoji", "Choose an emoji")} aria-expanded={emoji} onClick={() => setEmoji(!emoji)} disabled={busy}><Smile size={20} /></IconButton>
               <textarea ref={field} rows={1} aria-label={t("Tulis pesan", "Write a message")} value={text} onChange={(event) => setText(event.target.value)} maxLength={4000} placeholder={t("Tulis pesan…", "Write a message…")} disabled={busy}
                 onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form.requestSubmit(); } }} />
-              <IconButton label={t("Rekam pesan suara", "Record voice message")} onClick={() => { setEmoji(false); setError(''); recording.record(); }} disabled={busy || Boolean(file)}><Mic size={20} /></IconButton>
-              <button className="button button-primary send-button" aria-label={t("Kirim pesan", "Send message")} title={t("Kirim pesan", "Send message")} disabled={busy || (!text.trim() && !file)}><Send size={19} /></button>
+              <IconButton label={t("Rekam pesan suara", "Record voice message")} onClick={() => { setEmoji(false); setError(''); recording.record(); }} disabled={busy || recording.checking || Boolean(file)}><Mic size={20} /></IconButton>
+              <button className="button button-primary send-button" aria-label={t("Kirim pesan", "Send message")} title={t("Kirim pesan", "Send message")} disabled={busy || recording.checking || (!text.trim() && !file)}><Send size={19} /></button>
             </div>}
         </form>
       </section>

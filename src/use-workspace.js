@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { agendaStart } from './event-time.js';
 import { api, spaceFromUrl, spaceHref } from './ui.jsx';
 import { setLanguage, t } from './i18n.js';
 
@@ -11,6 +12,8 @@ async function loadWorkspace(space, signal, preloadChat = false) {
     preloadChat ? api('/messages', 'GET', undefined, { space, signal }).catch(() => null) : null,
   ]);
   if (signal.aborted) throw signal.reason;
+  workspace.events.sort((a, b) => a.date.localeCompare(b.date)
+    || (agendaStart(a) || '24:00').localeCompare(agendaStart(b) || '24:00'));
   return { workspace, spaces, notifications, initialMessages: chat?.messages ?? null };
 }
 
@@ -162,6 +165,14 @@ export function useWorkspace(pathname, content, view, unsaved) {
     return navigate(url, { direction, kind: target.kind });
   }, [navigate]);
 
+  function closeLinkedDate() {
+    const url = new URL(currentRoute.current);
+    url.searchParams.delete('date');
+    history.replaceState(history.state, '', url);
+    currentRoute.current = url;
+    setRoute(url);
+  }
+
   useEffect(() => {
     let mounted = true;
     async function open() {
@@ -200,5 +211,5 @@ export function useWorkspace(pathname, content, view, unsaved) {
     return () => window.removeEventListener('popstate', restoreRoute);
   }, [navigate]);
 
-  return { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate };
+  return { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate };
 }

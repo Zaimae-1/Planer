@@ -55,6 +55,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.08; }
 .account-menu { position: absolute; right: 0; top: calc(100% + 10px); display: grid; min-width: 196px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); box-shadow: 0 10px 25px #19192b1a; }
 .account-menu a, .account-menu button { color: var(--ink); border: 0; text-align: left; background: transparent; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 6px; font-size: .85rem; font-weight: 650; }
 .account-menu a:hover, .account-menu button:hover { background: var(--blue-soft); }
+.account-menu .mobile-create-account { display: none; }
 .skip-link { position: fixed; z-index: 20; top: 12px; left: 12px; padding: 10px; transform: translateY(-150%); background: white; border-radius: 6px; }
 .skip-link:focus { transform: none; }
 

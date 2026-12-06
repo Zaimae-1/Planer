@@ -130,7 +130,7 @@
 .note-prose li[data-checked] > label { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; cursor: pointer; }
 .note-prose li[data-checked] > div { flex: 1; min-width: 0; }
 .note-prose li[data-checked="true"] > div > p { color: var(--muted); text-decoration: line-through; }
-.note-prose input[type="checkbox"] { accent-color: var(--blue); margin: 0; }
+.note-prose input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--blue); margin: 0; }
 .note-prose .tableWrapper { max-width: 100%; overflow-x: auto; }
 .note-prose table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .9rem; }
 .note-prose :is(th, td) { min-width: 75px; text-align: start; vertical-align: top; padding: 6px 8px; border: 1px solid var(--line); }

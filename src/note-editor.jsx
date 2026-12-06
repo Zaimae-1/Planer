@@ -96,6 +96,18 @@ function keepSelection(event) {
   event.preventDefault();
 }
 
+function editorTools(editor) {
+  if (!editor) return null;
+  const { doc } = editor.state;
+  return {
+    active: Object.fromEntries([...formatTools, ...listTools].map(([name]) => [name, editor.isActive(name)])),
+    undo: editor.can().undo(),
+    redo: editor.can().redo(),
+    table: editor.isActive('table'),
+    words: doc.textBetween(0, doc.content.size, ' ', ' ').match(/\S+/gu)?.length || 0,
+  };
+}
+
 function InsertTools({ editor, disabled }) {
   const menu = useRef(null);
   useEffect(() => {
@@ -151,14 +163,8 @@ export function NoteEditor({ note, busy, dirty, saving, focusTitle, error, onTit
 
   const tools = useEditorState({
     editor,
-    selector: ({ editor: current }) => current && ({
-      active: Object.fromEntries([...formatTools, ...listTools].map(([name]) => [name, current.isActive(name)])),
-      undo: current.can().undo(),
-      redo: current.can().redo(),
-      table: current.isActive('table'),
-      words: current.state.doc.textBetween(0, current.state.doc.content.size, ' ').match(/\S+/gu)?.length || 0,
-    }),
-  });
+    selector: ({ editor: current }) => editorTools(current),
+  }) ?? editorTools(editor);
 
   useLayoutEffect(() => {
     editor?.setEditable(!busy && !contentError, false);

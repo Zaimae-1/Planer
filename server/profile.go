@@ -50,6 +50,9 @@ func decodeAvatar(encoded string) ([]byte, string, error) {
 	if err != nil || (format != "jpeg" && format != "png") || config.Width < 1 || config.Width > 1024 || config.Height < 1 || config.Height > 1024 {
 		return nil, "", invalid("Gunakan foto JPG atau PNG dengan ukuran maksimal 1024 × 1024 piksel.")
 	}
+	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
+		return nil, "", invalid("Foto profil tidak bisa dibuka.")
+	}
 	return data, "image/" + format, nil
 }
 

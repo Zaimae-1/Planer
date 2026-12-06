@@ -12,7 +12,7 @@ const datePattern = new RegExp([
   `\\b(${[...months.keys()].join('|')})\\s+(\\d{1,2})\\b(?:,?\\s+(\\d{4}))?(?:\\s+(this year))?`,
   '\\b(hari ini|besok|lusa|today|tomorrow|day after tomorrow)\\b',
 ].join('|'), 'gi');
-const timePattern = /\b(?:jam|pukul|at)\s+(\d{1,2})(?:[.:](\d{2}))?(?:\s*(am|pm|pagi|siang|sore|malam)\b)?(?![\d.:])/gi;
+const timePattern = /\b(?:jam|pukul|at)\s+(\d{1,2})(?:[.:](\d{2}))?(?:\s*(am|pm|pagi|siang|sore|malam)\b)?(?!\d|[.:]\d)/gi;
 const createCommand = /^(?:(?:tolong|please|bisa(?:kah)?|boleh(?:kah)?)\s+)?(?:buat(?:kan|in)?|tambah(?:kan|in)?|catat(?:kan)?|jadwalkan|masukin|create|add|schedule)\b\s*(?:(?:agenda|jadwal|event|acara)\b\s*)?(?:(?:untuk|buat|for)\b\s*)?/i;
 const statementPrefix = /^(?:(?:aku|saya|gue|gw|i)\s+(?:mau\s+|ada\s+|akan\s+|punya\s+|have\s+|want to\s+)(?:(?:acara|agenda|jadwal|an event)\b\s*)?|(?:ada\s+acara|agenda|acara)\b\s*)/i;
 const dateConnector = /\b(?:pada\s+tanggal|tanggal|tggl|tnggl|tngal|tgl|pada|on)\.?\s*$/i;
@@ -86,11 +86,14 @@ export function parseAgendaMessage(message, { today = dateKey(), draft = {} } = 
   const times = [...withoutDate.matchAll(timePattern)];
   const labels = times.map((time, index) => cleanLabel(withoutDate.slice(time.index + time[0].length, times[index + 1]?.index)));
   const title = agendaTitle(withoutDate.slice(0, times[0]?.index)) || draft.title || agendaTitle(labels[0] || '');
-  if (!title) return date ? { kind: 'missing-title', date } : { kind: 'help' };
-  const activities = times.map((time, index) => ({ title: labels[index] || title, time: readTime(time) }));
+  const activities = times.length
+    ? times.map((time, index) => ({ title: labels[index], time: readTime(time) }))
+    : draft.activities || [];
   const mentionedTimes = [...withoutDate.matchAll(/\b(?:jam|pukul|at)\s+\d/gi)];
-  if (mentionedTimes.length !== activities.length || activities.some(({ time }) => time === null)) return { kind: 'invalid-time', title, date };
+  if (mentionedTimes.length !== times.length || activities.some(({ time }) => time === null)) return { kind: 'invalid-time', title, date };
+  if (!title) return date ? { kind: 'missing-title', date, activities } : { kind: 'help' };
   if (title.length > 100 || activities.length > 24 || activities.some((item) => item.title.length > 100)) return { kind: 'too-long' };
   if (!date) return { kind: 'missing-date', title, activities };
-  return { kind: 'agenda', fields: { title, date, priority: 'none', notes: '', activities: times.length ? activities : draft.activities || [] } };
+  return { kind: 'agenda', fields: { title, date, priority: 'none', notes: '',
+    activities: activities.map((item) => ({ ...item, title: item.title || title })) } };
 }

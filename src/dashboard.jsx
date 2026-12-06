@@ -10,8 +10,7 @@ import { formatDate, t } from './i18n.js';
 
 const monthLabel = (date) => formatDate(date, { month: 'long', year: 'numeric' });
 
-function linkedDate() {
-  const key = new URLSearchParams(location.search).get('date');
+function linkedDate(key) {
   if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
   const date = fromKey(key);
   return Number.isFinite(date.valueOf()) && dateKey(date) === key ? key : null;
@@ -32,8 +31,7 @@ function Hero({ user, space, onAdd }) {
 function ActivitySummary({ events, month, selectDay, today }) {
   const current = events.filter((event) => event.date.startsWith(month));
   const done = current.filter((event) => event.done).length;
-  const upcoming = current.filter((event) => !event.done && event.date >= today)
-    .sort((a, b) => a.date.localeCompare(b.date) || (agendaStart(a) || '24:00').localeCompare(agendaStart(b) || '24:00'));
+  const upcoming = current.filter((event) => !event.done && event.date >= today);
   const percentage = current.length ? Math.round(done / current.length * 100) : 0;
   return <section className="panel summary">
     <div className="section-header"><span className="section-icon section-icon-orange"><Clock3 size={19} /></span><div><h2>{t('Ringkasan agenda', 'Agenda summary')}</h2><p>{monthLabel(fromKey(month + '-01'))}</p></div></div>
@@ -61,16 +59,25 @@ function Members({ members, user }) {
   </section>;
 }
 
-export function Dashboard({ user, workspace, refresh, networkError }) {
+export function Dashboard({ user, workspace, refresh, networkError, dateParam, onCloseLinkedDate }) {
   const weekdays = t(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   const today = dateKey();
-  const [agenda, setAgenda] = useState(() => {
-    const date = linkedDate();
-    return date ? { date, fromLink: true } : null;
-  });
+  const date = linkedDate(dateParam);
+  const [lastLinkedDate, setLastLinkedDate] = useState(date);
+  const [agenda, setAgenda] = useState(() => date ? { date, fromLink: true } : null);
   const [month, setMonth] = useState(() => fromKey((agenda?.date || today).slice(0, 7) + '-01'));
   const [pending, setPending] = useState({});
   const [error, setError] = useState('');
+  if (date !== lastLinkedDate) {
+    setLastLinkedDate(date);
+    if (date) {
+      setAgenda({ date, fromLink: true });
+      setMonth(fromKey(date.slice(0, 7) + '-01'));
+      setError('');
+    } else if (agenda?.fromLink) {
+      setAgenda(null);
+    }
+  }
   const { events, members, space } = workspace;
   const monthKey = dateKey(month).slice(0, 7);
   const year = month.getUTCFullYear();
@@ -88,9 +95,7 @@ export function Dashboard({ user, workspace, refresh, networkError }) {
 
   function closeAgenda() {
     if (agenda.fromLink) {
-      const url = new URL(location.href);
-      url.searchParams.delete('date');
-      history.replaceState(history.state, '', url);
+      onCloseLinkedDate();
       requestAnimationFrame(() => document.querySelector(`.day[data-date="${agenda.date}"]`)?.focus());
     }
     setAgenda(null);

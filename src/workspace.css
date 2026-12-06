@@ -101,6 +101,7 @@
   .app-sidebar .brand { margin-left: 0; }
   .app-sidebar .header-profile { margin-top: 0; padding-top: 0; border: 0; flex-wrap: nowrap; margin-left: auto; }
   .app-sidebar .demo-account-link { display: none; }
+  .account-menu .mobile-create-account { display: flex; }
   .app-sidebar .account-menu { top: calc(100% + 8px); bottom: auto; --account-offset: -6px; transform-origin: top right; }
   .app-sidebar .nav-links {
     position: fixed; inset: auto auto calc(9px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%);

@@ -47,6 +47,13 @@
   opacity: 1; visibility: visible; transform: none;
   transition: opacity 205ms var(--motion-ease), transform 205ms var(--motion-ease), visibility 0s;
 }
+.assistant-widget-inline .assistant-chat {
+  bottom: 0;
+  height: min(485px, calc(100dvh - var(--assistant-bottom) - 15px));
+}
+.chat-assistant-slot:empty { display: none; }
+.chat-assistant-slot .assistant-launcher { width: 44px; height: 44px; border-radius: 10px; box-shadow: none; }
+.chat-assistant-slot .planer-bot { --bot-size: 29px; }
 .assistant-chat-header {
   display: flex; align-items: center; gap: 8px; padding: 12px;
   background: #f2f4ff; border-bottom: 1px solid #e3e7f6;

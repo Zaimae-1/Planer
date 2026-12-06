@@ -25,6 +25,7 @@ export const englishErrors = {
   "Pilih bahasa Indonesia atau English.": "Choose Indonesian or English.",
   "Foto profil maksimal 512 KB.": "Profile photos must be 512 KB or less.",
   "Gunakan foto JPG atau PNG dengan ukuran maksimal 1024 × 1024 piksel.": "Use a JPG or PNG photo up to 1024 × 1024 pixels.",
+  "Foto profil tidak bisa dibuka.": "The profile photo could not be opened.",
   "Buat akun untuk menyimpan perubahan profil.": "Create an account to save profile changes.",
   "Masukkan kata sandi saat ini untuk mengubah kontak atau kata sandi.": "Enter your current password to change your contact details or password.",
   "Foto profil tidak ditemukan.": "Profile photo not found.",

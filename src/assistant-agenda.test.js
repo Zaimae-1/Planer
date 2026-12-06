@@ -19,6 +19,8 @@ test('converts itinerary times to the calendar format', () => {
   assert.equal(result.fields.title, 'Ke Surabaya');
   assert.deepEqual(result.fields.activities, [{ title: 'otw', time: '09:00' }, { title: 'check-in', time: '14:30' }]);
   assert.equal(parse('buat agenda jaga 30 des jam 12 AM').fields.activities[0].time, '00:00');
+  assert.equal(parse('buat agenda rapat 30 des jam 9.').fields.activities[0].time, '09:00');
+  assert.equal(parse('buat agenda rapat 30 des jam 9 PM.').fields.activities[0].time, '21:00');
 });
 
 test('returns clarifications for ambiguous or invalid input instead of writing an agenda', () => {
@@ -36,4 +38,6 @@ test('completes a draft when the follow-up supplies the date or title', () => {
   const missingTitle = parse('28 des');
   assert.equal(missingTitle.kind, 'missing-title');
   assert.equal(parse('Piknik', missingTitle).fields.title, 'Piknik');
+  const missingTitleWithTime = parse('Buat agenda 28 Des ini jam 9 pagi');
+  assert.deepEqual(parse('Belajar kelompok', missingTitleWithTime).fields.activities, [{ title: 'Belajar kelompok', time: '09:00' }]);
 });

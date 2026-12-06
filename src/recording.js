@@ -1,12 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 
+function checkAudio(file) {
+  if (!file.size) return Promise.resolve(false);
+  const audio = new Audio();
+  const url = URL.createObjectURL(file);
+  return new Promise((resolve) => {
+    const finish = (playable) => {
+      clearTimeout(timeout);
+      audio.oncanplay = null;
+      audio.onerror = null;
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+      resolve(playable);
+    };
+    const timeout = setTimeout(() => finish(false), 3000);
+    audio.preload = 'auto';
+    audio.oncanplay = () => finish(true);
+    audio.onerror = () => finish(false);
+    audio.src = url;
+  });
+}
+
 export function useRecording(onFile, onError) {
   const active = useRef(null);
   const pending = useRef(false);
   const mounted = useRef(false);
   const [started, setStarted] = useState(null);
   const [seconds, setSeconds] = useState(0);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -53,15 +76,26 @@ export function useRecording(onFile, onError) {
         session.cancelled = true;
         if (mounted.current) onError(t("Rekaman gagal. Coba lagi.", "The recording failed. Try again."));
       };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
-        if (active.current === session) active.current = null;
-        if (!mounted.current) return;
+        if (!mounted.current) {
+          active.current = null;
+          return;
+        }
         setStarted(null);
-        if (session.cancelled) return;
-        const type = recorder.mimeType || chunks[0]?.type || 'audio/webm';
-        const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-        onFile(new File(chunks, `${t('Pesan suara', 'Voice message')}.${ext}`, { type }));
+        if (!session.cancelled) {
+          setChecking(true);
+          const type = recorder.mimeType || chunks[0]?.type || 'audio/webm';
+          const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+          const file = new File(chunks, `${t('Pesan suara', 'Voice message')}.${ext}`, { type });
+          const playable = await checkAudio(file);
+          if (mounted.current) {
+            if (playable) onFile(file);
+            else onError(t('Rekaman tidak bisa diputar. Coba rekam ulang.', 'The recording could not play. Try recording again.'));
+            setChecking(false);
+          }
+        }
+        active.current = null;
       };
       recorder.start();
       active.current = session;
@@ -82,5 +116,5 @@ export function useRecording(onFile, onError) {
     session.recorder.stop();
   }
 
-  return { record, stop, recording: Boolean(started), seconds };
+  return { record, stop, recording: Boolean(started), checking, seconds };
 }

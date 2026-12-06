@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUp, ArrowUpRight, CalendarCheck2, Settings2, X } from 'lucide-react';
 import { dateKey, fromKey } from '../shared/dates.js';
 import { parseAgendaMessage } from './assistant-agenda.js';
@@ -34,7 +35,7 @@ const replyFor = {
   help: ['Di demo ini, aku bisa membuat agenda dan membaca jadwal di ruang aktif. Coba “ada agenda apa besok?” atau tulis nama kegiatan dan tanggalnya.', 'In this demo, I can create agendas and read the active workspace calendar. Try “what events are tomorrow?” or enter an activity and date.'],
 };
 
-export function PlanerAssistant({ workspace, refresh }) {
+export function PlanerAssistant({ workspace, refresh, launcherHost }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
@@ -81,7 +82,7 @@ export function PlanerAssistant({ workspace, refresh }) {
       return;
     }
     if (result.kind !== 'agenda') {
-      if (result.kind === 'missing-title') setDraft({ date: result.date });
+      if (result.kind === 'missing-title') setDraft({ date: result.date, activities: result.activities });
       if (result.kind === 'missing-date') setDraft({ title: result.title, activities: result.activities });
       if (result.kind === 'invalid-time') setDraft({ title: result.title, date: result.date });
       reply({ text: t(...replyFor[result.kind]) });
@@ -103,7 +104,11 @@ export function PlanerAssistant({ workspace, refresh }) {
     }
   }
 
-  return <div className="assistant-widget" onKeyDown={(event) => {
+  const launcherButton = <button type="button" className="assistant-launcher" ref={launcher} aria-label={assistantName}
+    aria-controls={panelId} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <BotFace />
+  </button>;
+  return <div className={`assistant-widget${launcherHost ? ' assistant-widget-inline' : ''}`} onKeyDown={(event) => {
     if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(); }
   }}>
     <section className="assistant-chat" id={panelId} aria-labelledby={titleId} inert={!open}>
@@ -143,9 +148,6 @@ export function PlanerAssistant({ workspace, refresh }) {
         </button>
       </form>
     </section>
-    <button type="button" className="assistant-launcher" ref={launcher} aria-label={assistantName}
-      aria-controls={panelId} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <BotFace />
-    </button>
+    {launcherHost ? createPortal(launcherButton, launcherHost) : launcherButton}
   </div>;
 }

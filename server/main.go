@@ -226,6 +226,13 @@ func (a *app) routes() http.Handler {
 		mux.HandleFunc("GET "+page, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFile(w, r, "dist/index.html")
 		})
+		if page != "/{$}" {
+			mux.HandleFunc("GET "+page+"/{$}", func(w http.ResponseWriter, r *http.Request) {
+				target := *r.URL
+				target.Path, target.RawPath = page, ""
+				http.Redirect(w, r, target.RequestURI(), http.StatusPermanentRedirect)
+			})
+		}
 	}
 	mux.Handle("/", http.FileServer(http.Dir("dist")))
 	return mux

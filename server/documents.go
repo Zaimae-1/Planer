@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -26,6 +27,59 @@ type noteBlock struct {
 	Cells   [][]string `json:"cells,omitempty"`
 }
 
+type noteNode struct {
+	Type    string     `json:"type"`
+	Text    string     `json:"text"`
+	Content []noteNode `json:"content"`
+	Marks   []struct {
+		Type string `json:"type"`
+	} `json:"marks"`
+}
+
+var noteBlocks = []string{"paragraph", "heading", "blockquote", "horizontalRule", "bulletList", "orderedList", "taskList", "table"}
+var noteInline = []string{"text", "hardBreak"}
+var noteMarks = []string{"bold", "italic", "underline", "strike"}
+
+var noteChildren = map[string]struct {
+	types []string
+	min   int
+}{
+	"doc":         {noteBlocks, 1},
+	"paragraph":   {noteInline, 0},
+	"heading":     {noteInline, 0},
+	"blockquote":  {noteBlocks, 1},
+	"bulletList":  {[]string{"listItem"}, 1},
+	"orderedList": {[]string{"listItem"}, 1},
+	"listItem":    {noteBlocks, 1},
+	"taskList":    {[]string{"taskItem"}, 1},
+	"taskItem":    {[]string{"paragraph"}, 1},
+	"table":       {[]string{"tableRow"}, 1},
+	"tableRow":    {[]string{"tableCell", "tableHeader"}, 0},
+	"tableCell":   {noteBlocks, 1},
+	"tableHeader": {noteBlocks, 1},
+}
+
+func (node noteNode) valid(depth int) bool {
+	if depth > 64 || (node.Type == "text") != (node.Text != "") || strings.ContainsRune(node.Text, 0) {
+		return false
+	}
+	for _, mark := range node.Marks {
+		if !slices.Contains(noteInline, node.Type) || !slices.Contains(noteMarks, mark.Type) {
+			return false
+		}
+	}
+	rule := noteChildren[node.Type]
+	if len(node.Content) < rule.min || node.Type == "listItem" && node.Content[0].Type != "paragraph" {
+		return false
+	}
+	for _, child := range node.Content {
+		if !slices.Contains(rule.types, child.Type) || !child.valid(depth+1) {
+			return false
+		}
+	}
+	return true
+}
+
 func validNoteText(value string, limit int) bool {
 	return !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit
 }
@@ -42,11 +96,8 @@ func (note *document) validate() error {
 		note.Blocks = []noteBlock{}
 	}
 	if len(note.Content) != 0 {
-		var root struct {
-			Type    string            `json:"type"`
-			Content []json.RawMessage `json:"content"`
-		}
-		if len(note.Blocks) != 0 || json.Unmarshal(note.Content, &root) != nil || root.Type != "doc" || len(root.Content) == 0 {
+		var root noteNode
+		if len(note.Blocks) != 0 || json.Unmarshal(note.Content, &root) != nil || root.Type != "doc" || !root.valid(0) {
 			return invalid("Isi dokumen catatan tidak valid.")
 		}
 	}

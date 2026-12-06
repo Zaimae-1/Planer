@@ -92,6 +92,7 @@ function Navigation({ user, space, pending, activePage, unsaved }) {
         </button>
         <div className="account-menu" id={menuId} inert={!menuOpen}>
           <a href={spaceHref('/settings', space.id)} onClick={closeProfile}><Settings2 size={16} aria-hidden="true" /> {t('Pengaturan', 'Settings')}</a>
+          {user.demo && <a href="/register" className="mobile-create-account"><ArrowUpRight size={16} aria-hidden="true" /> {t('Buat akun', 'Create an account')}</a>}
           <button type="button" onClick={logout}><LogOut size={16} aria-hidden="true" /> {t('Keluar', 'Log out')}</button>
           <Feedback error={error} />
         </div>
@@ -105,8 +106,9 @@ function WorkspaceApp() {
   const content = useRef(null);
   const view = useRef(null);
   const unsaved = useRef(false);
-  const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate } = useWorkspace(pathname, content, view, unsaved);
+  const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate } = useWorkspace(pathname, content, view, unsaved);
   const [newTeam, setNewTeam] = useState(false);
+  const [chatAssistantHost, setChatAssistantHost] = useState(null);
   const activePage = pageFor(route.pathname);
 
   function followLink(event) {
@@ -137,7 +139,7 @@ function WorkspaceApp() {
         <Feedback error={switchError} />
       </div>}
       <div className="workspace-route" ref={content} inert={switching}>
-        <React.Fragment key={`${activePage}:${space.id}:${route.searchParams.get('date') || ''}`}>
+        <React.Fragment key={`${activePage}:${space.id}`}>
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
             : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
             : activePage === '/notes' ? <Suspense fallback={<p className="page" role="status">{t('Memuat catatan…', 'Loading notes…')}</p>}>
@@ -145,14 +147,15 @@ function WorkspaceApp() {
             </Suspense>
               : activePage === '/notifications' ? <Notifications items={notifications} refresh={refresh} error={switchError || error} />
             : teamPage && space.kind === 'personal' ? <main className="page inner-page"><ChooseTeam page={activePage} spaces={spaces} onCreate={onCreate} /></main>
-              : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} />
+              : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} assistantHost={setChatAssistantHost} />
                 : activePage === '/invite' ? <InvitePage user={user} members={members} space={space} />
                   : activePage === '/agenda' ? <AllAgenda workspace={workspace} error={error} />
-                    : <Dashboard user={user} workspace={workspace} refresh={refresh} networkError={error} />}
+                    : <Dashboard user={user} workspace={workspace} refresh={refresh} networkError={error}
+                      dateParam={route.searchParams.get('date')} onCloseLinkedDate={closeLinkedDate} />}
         </React.Fragment>
       </div>
     </div>
-    <PlanerAssistant key={space.id} workspace={workspace} refresh={refresh} />
+    <PlanerAssistant key={space.id} workspace={workspace} refresh={refresh} launcherHost={chatAssistantHost} />
     {newTeam && <NewTeamForm close={() => setNewTeam(false)} onCreated={(team) => {
       setNewTeam(false);
       navigate(new URL(spaceHref('/dashboard', team.id), location.origin));
