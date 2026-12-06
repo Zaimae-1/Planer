@@ -10,11 +10,12 @@ import (
 )
 
 type document struct {
-	ID       string      `json:"id"`
-	Title    string      `json:"title"`
-	Updated  int64       `json:"updated"`
-	Revision int         `json:"revision"`
-	Blocks   []noteBlock `json:"blocks"`
+	ID       string          `json:"id"`
+	Title    string          `json:"title"`
+	Updated  int64           `json:"updated"`
+	Revision int             `json:"revision"`
+	Blocks   []noteBlock     `json:"blocks"`
+	Content  json.RawMessage `json:"content,omitempty"`
 }
 
 type noteBlock struct {
@@ -39,6 +40,15 @@ func (note *document) validate() error {
 	}
 	if note.Blocks == nil {
 		note.Blocks = []noteBlock{}
+	}
+	if len(note.Content) != 0 {
+		var root struct {
+			Type    string            `json:"type"`
+			Content []json.RawMessage `json:"content"`
+		}
+		if len(note.Blocks) != 0 || json.Unmarshal(note.Content, &root) != nil || root.Type != "doc" || len(root.Content) == 0 {
+			return invalid("Isi dokumen catatan tidak valid.")
+		}
 	}
 	ids := make(map[string]bool, len(note.Blocks))
 	for _, block := range note.Blocks {
@@ -109,7 +119,10 @@ func (a *app) getDocument(w http.ResponseWriter, r *http.Request, user *account)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(blocks, &note.Blocks); err != nil {
+	if len(blocks) > 0 && blocks[0] == '{' {
+		note.Content = blocks
+		note.Blocks = []noteBlock{}
+	} else if err := json.Unmarshal(blocks, &note.Blocks); err != nil {
 		return err
 	}
 	return respond(w, 200, note)
@@ -139,13 +152,18 @@ func (a *app) saveDocument(w http.ResponseWriter, r *http.Request, user *account
 	if err := note.validate(); err != nil {
 		return err
 	}
-	blocks, err := json.Marshal(note.Blocks)
-	if err != nil {
-		return err
+	blocks := note.Content
+	if len(blocks) == 0 {
+		var err error
+		blocks, err = json.Marshal(note.Blocks)
+		if err != nil {
+			return err
+		}
 	}
 	note.ID, note.Updated = r.PathValue("id"), timestamp()
-	err = a.db.QueryRowContext(r.Context(), `UPDATE documents SET title=$1, blocks=$2::jsonb, updated=$3, revision=revision+1
-		WHERE id=$4 AND space=$5 AND revision=$6 RETURNING revision`, note.Title, string(blocks), note.Updated, note.ID, user.team, note.Revision).Scan(&note.Revision)
+	err := a.db.QueryRowContext(r.Context(), `UPDATE documents SET title=$1, blocks=$2::jsonb, updated=$3, revision=revision+1
+		WHERE id=$4 AND space=$5 AND revision=$6 AND (jsonb_typeof(blocks) = 'array' OR jsonb_typeof($2::jsonb) = 'object')
+		RETURNING revision`, note.Title, string(blocks), note.Updated, note.ID, user.team, note.Revision).Scan(&note.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail(409, "Catatan sudah diubah atau dihapus. Muat ulang versi terbaru.")
 	}

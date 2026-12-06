@@ -59,6 +59,7 @@ export const englishErrors = {
   "Judul catatan harus berisi 1–120 karakter.": "Note titles must be 1–120 characters.",
   "Satu catatan dapat memuat maksimal 100 blok.": "A note can contain up to 100 blocks.",
   "Isi blok catatan tidak valid.": "This note block is invalid.",
+  "Isi dokumen catatan tidak valid.": "This note document is invalid.",
   "Tabel dapat memuat maksimal 25 baris dan 12 kolom.": "A table can contain up to 25 rows and 12 columns.",
   "Jumlah kolom setiap baris harus sama.": "Each row must have the same number of columns.",
   "Sel tabel dapat memuat maksimal 1.000 karakter.": "Each table cell can contain up to 1,000 characters.",

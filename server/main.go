@@ -209,6 +209,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/documents", a.endpoint(a.createDocument, "space", 60))
 	mux.HandleFunc("GET /api/documents/{id}", a.endpoint(a.getDocument, "space", 0))
 	mux.HandleFunc("PUT /api/documents/{id}", a.endpoint(a.saveDocument, "space", 0))
+	mux.HandleFunc("PUT /api/documents/{id}/content", a.endpoint(a.saveDocument, "space", 0))
 	mux.HandleFunc("DELETE /api/documents/{id}", a.endpoint(a.deleteDocument, "space", 0))
 	mux.HandleFunc("POST /api/invites", a.endpoint(a.invite, "team", 30))
 	mux.HandleFunc("POST /api/invites/{id}/verify", a.endpoint(a.verify, "team", 0))

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, Bell, BookOpen, CalendarDays, ChevronDown, FlaskConical, LogOut, MessageSquare, Settings2, UserRoundPlus } from 'lucide-react';
 import '@fontsource-variable/dm-sans';
@@ -11,7 +11,6 @@ import { Chat } from './chat.jsx';
 import { Dashboard } from './dashboard.jsx';
 import { InvitePage } from './invite.jsx';
 import { Notifications } from './notifications.jsx';
-import { NotesPage } from './notes.jsx';
 import { SettingsPage } from './settings.jsx';
 import { ChooseTeam, NewTeamForm, SpacePicker } from './spaces.jsx';
 import { api, Avatar, avatarUrl, Brand, Feedback, spaceHref } from './ui.jsx';
@@ -25,6 +24,7 @@ import './assistant.css';
 import './motion.css';
 
 const pathname = location.pathname.replace(/\/$/, '') || '/';
+const NotesPage = lazy(() => import('./notes.jsx'));
 const authModes = { '/login': 'login', '/register': 'register', '/join': 'join' };
 const links = [
   ['/dashboard', 'Dashboard', 'Dashboard', CalendarDays],
@@ -140,7 +140,9 @@ function WorkspaceApp() {
         <React.Fragment key={`${activePage}:${space.id}:${route.searchParams.get('date') || ''}`}>
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
             : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
-            : activePage === '/notes' ? <NotesPage space={space} unsaved={unsaved} />
+            : activePage === '/notes' ? <Suspense fallback={<p className="page" role="status">{t('Memuat catatan…', 'Loading notes…')}</p>}>
+              <NotesPage space={space} unsaved={unsaved} />
+            </Suspense>
               : activePage === '/notifications' ? <Notifications items={notifications} refresh={refresh} error={switchError || error} />
             : teamPage && space.kind === 'personal' ? <main className="page inner-page"><ChooseTeam page={activePage} spaces={spaces} onCreate={onCreate} /></main>
               : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} />
