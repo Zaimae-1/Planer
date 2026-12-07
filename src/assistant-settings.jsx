@@ -80,7 +80,7 @@ export function AssistantSettings({ user, space }) {
       return;
     }
     if (storeSettings({ links: { [channel]: true } }, report)) {
-      event.currentTarget.closest('.assistant-connection').querySelector('.assistant-connection-control').focus({ preventScroll: true });
+      event.currentTarget.closest('.assistant-connection').querySelector('.assistant-switch').focus({ preventScroll: true });
       setCode(channel, null);
     }
   }
@@ -116,16 +116,16 @@ export function AssistantSettings({ user, space }) {
         {channels.map(({ id, name, Icon }) => {
           const enabled = Boolean(settings.links?.[id]);
           const challenge = challenges[id];
+          const statusId = `assistant-${id}-status`;
           return <li key={id} className="assistant-connection" data-verifying={Boolean(challenge)}>
             <div className="assistant-connection-row">
               <span className="section-icon section-icon-blue"><Icon size={19} aria-hidden="true" /></span>
-              <span><strong>{name}</strong><small role="status">{challenge ? t('Menunggu verifikasi', 'Awaiting verification')
+              <span><strong>{name}</strong><small id={statusId} role="status">{challenge ? t('Menunggu verifikasi', 'Awaiting verification')
                 : enabled ? t('Aktif · demo', 'On · demo') : t('Nonaktif', 'Off')}</small></span>
-              <button type="button" role={challenge ? undefined : 'switch'}
-                className={`assistant-connection-control ${challenge ? 'button button-secondary assistant-cancel' : 'assistant-switch'}`}
-                aria-checked={challenge ? undefined : enabled}
-                aria-label={challenge ? t(`Batalkan verifikasi ${name}`, `Cancel ${name} verification`) : `${name} demo`}
-                onClick={() => toggle(id)}>{challenge ? t('Batalkan', 'Cancel') : <span />}</button>
+              <button type="button" role="switch" className="assistant-switch" aria-checked={enabled}
+                aria-label={`${name} demo`} aria-describedby={statusId}
+                title={challenge ? t(`Batalkan verifikasi ${name}`, `Cancel ${name} verification`) : undefined}
+                onClick={() => toggle(id)}><span /></button>
             </div>
             {challenge && <form className="form assistant-otp" key={challenge.expires} onSubmit={(event) => verify(event, id)}>
               <div className="demo-note"><ShieldCheck size={18} aria-hidden="true" /><p>{t('Kode demo', 'Demo code')} <strong className="otp-code">{challenge.code}</strong>

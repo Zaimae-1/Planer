@@ -108,14 +108,11 @@
 .assistant-connection-row { display: flex; align-items: center; gap: 9px; }
 .assistant-connection-row > span:nth-child(2) { flex: 1; display: grid; gap: 3px; }
 .assistant-connection-row small { color: var(--muted); font-size: .74rem; }
-.assistant-connection-control { flex-shrink: 0; }
 .assistant-connection[data-verifying="true"] .assistant-connection-row small { color: #875013; font-weight: 650; }
-.assistant-cancel.button { min-height: 34px; padding: 5px 10px; font-size: .78rem; }
-.assistant-cancel.button:hover { border-color: #cbc6ba; background: #f4f2eb; }
 .assistant-switch {
   --switch-track: #676c83;
   --switch-hover: #4b526d;
-  position: relative; width: 44px; height: 27px; padding: 4px; border: 0; border-radius: 20px; background: var(--switch-track);
+  position: relative; flex-shrink: 0; width: 44px; height: 27px; padding: 4px; border: 0; border-radius: 20px; background: var(--switch-track);
   transition: background-color var(--motion-hover) var(--motion-ease), box-shadow var(--motion-hover) var(--motion-ease);
 }
 .assistant-switch::before { position: absolute; inset: -8.5px 0; content: ''; }
