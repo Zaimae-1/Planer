@@ -120,7 +120,7 @@ export function AssistantSettings({ user, space }) {
           return <li key={id} className="assistant-connection" data-verifying={Boolean(challenge)}>
             <div className="assistant-connection-row">
               <span className="section-icon section-icon-blue"><Icon size={19} aria-hidden="true" /></span>
-              <span><strong>{name}</strong><small id={statusId} role="status">{challenge ? t('Menunggu verifikasi', 'Awaiting verification')
+              <span><strong>{name}</strong><small className="sr-only" id={statusId} role="status">{challenge ? t('Menunggu verifikasi', 'Awaiting verification')
                 : enabled ? t('Aktif · demo', 'On · demo') : t('Nonaktif', 'Off')}</small></span>
               <button type="button" role="switch" className="assistant-switch" aria-checked={enabled}
                 aria-label={`${name} demo`} aria-describedby={statusId}
