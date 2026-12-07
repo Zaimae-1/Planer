@@ -31,6 +31,23 @@ function AgendaHours({ events, period, direction }) {
   </dl>;
 }
 
+function AgendaSummary({ events }) {
+  const timed = events.filter(({ time }) => time).sort((a, b) => a.time.localeCompare(b.time));
+  if (!timed.length) return events.length ? null : <p className="agenda-hours-empty">
+    {t('Belum ada kegiatan.', 'No activities yet.')}
+  </p>;
+
+  return <dl className="agenda-hours agenda-hours-summary">
+    {[...Map.groupBy(timed, ({ time }) => time)].map(([time, items]) => {
+      const { clock, period } = toClock(time);
+      return <div className="agenda-hour" key={time}>
+        <dt><time dateTime={time}><span className="agenda-summary-period">{period}</span> {clock}</time></dt>
+        <dd><ul>{items.map((item, index) => <li key={index}>{item.title}</li>)}</ul></dd>
+      </div>;
+    })}
+  </dl>;
+}
+
 function AgendaActions({ label, children, items }) {
   const details = useRef(null);
   const trigger = useRef(null);
@@ -55,7 +72,7 @@ function AgendaActions({ label, children, items }) {
   </details>;
 }
 
-function AgendaCard({ event, onEdit, onToggle, onDelete, updating }) {
+function AgendaCard({ event, summary, onEdit, onToggle, onDelete, updating }) {
   const date = fromKey(event.date);
   const start = agendaStart(event);
   const items = eventActivities(event);
@@ -107,13 +124,13 @@ function AgendaCard({ event, onEdit, onToggle, onDelete, updating }) {
           {event.notes && <p className="event-notes"><strong>{t('Catatan', 'Notes')}</strong>{event.notes}</p>}
           <div className="agenda-hours-heading">
             <span>{t('Rangkaian kegiatan', 'Itinerary')} <small>· WIB</small></span>
-            <div className="agenda-period" role="group" aria-label={t('Pilih AM atau PM', 'Choose AM or PM')}>
-              <IconButton label={t(`Geser ke kiri ke ${otherPeriod}`, `Move left to ${otherPeriod}`)} onClick={() => shiftPeriod('left')}><ChevronLeft size={17} /></IconButton>
-              <strong aria-live="polite">{period}</strong>
-              <IconButton label={t(`Geser ke kanan ke ${otherPeriod}`, `Move right to ${otherPeriod}`)} onClick={() => shiftPeriod('right')}><ChevronRight size={17} /></IconButton>
+            <div className="agenda-period" data-summary={summary} role="group" aria-label={t('Periode jadwal', 'Schedule period')}>
+              <IconButton label={t(`Geser ke kiri ke ${otherPeriod}`, `Move left to ${otherPeriod}`)} disabled={summary} onClick={() => shiftPeriod('left')}><ChevronLeft size={17} /></IconButton>
+              <strong aria-live="polite">{summary ? 'ALL' : period}</strong>
+              <IconButton label={t(`Geser ke kanan ke ${otherPeriod}`, `Move right to ${otherPeriod}`)} disabled={summary} onClick={() => shiftPeriod('right')}><ChevronRight size={17} /></IconButton>
             </div>
           </div>
-          <AgendaHours events={items} period={period} direction={direction} />
+          {summary ? <AgendaSummary events={items} /> : <AgendaHours events={items} period={period} direction={direction} />}
           {untimed.length > 0 && <div className="agenda-untimed"><strong>{formatEventTime('')}</strong>
             <ul>{untimed.map((item, index) => <li key={index}>{item.title}</li>)}</ul>
           </div>}
@@ -160,6 +177,7 @@ function DeleteAgendaDialog({ target, space, close, onDelete }) {
 export function AllAgenda({ workspace, error, refresh }) {
   const { space, events } = workspace;
   const [filter, setFilter] = useState('all');
+  const [summary, setSummary] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [updating, setUpdating] = useState(null);
@@ -209,19 +227,25 @@ export function AllAgenda({ workspace, error, refresh }) {
           {key !== 'all' && <i className={`legend-dot priority-${key}`} aria-hidden="true" />}{label}
         </button>)}
       </div>
-      {events.length > 0 && <AgendaActions items={[
-        { label: t('Hapus agenda selesai', 'Delete completed agendas'), Icon: Check, disabled: !hasCompleted, danger: true,
-          action: () => { clearFeedback(); setDeleting({ mode: 'completed' }); } },
-        { label: t('Hapus semua agenda', 'Delete all agendas'), Icon: Trash2, danger: true,
-          action: () => { clearFeedback(); setDeleting({ mode: 'all' }); } },
-      ]}><Trash2 size={16} aria-hidden="true" />{t('Hapus massal', 'Bulk delete')}<ChevronDown size={14} aria-hidden="true" /></AgendaActions>}
+      <div className="agenda-view-controls">
+        <div className="agenda-view-mode" role="group" aria-label={t('Tampilan jadwal', 'Schedule view')}>
+          <button type="button" className="button" aria-pressed={!summary} onClick={() => setSummary(false)}>{t('Jam lengkap', 'Full schedule')}</button>
+          <button type="button" className="button" aria-pressed={summary} onClick={() => setSummary(true)}>{t('Ringkasan', 'Summary')}</button>
+        </div>
+        {events.length > 0 && <AgendaActions items={[
+          { label: t('Hapus agenda selesai', 'Delete completed agendas'), Icon: Check, disabled: !hasCompleted, danger: true,
+            action: () => { clearFeedback(); setDeleting({ mode: 'completed' }); } },
+          { label: t('Hapus semua agenda', 'Delete all agendas'), Icon: Trash2, danger: true,
+            action: () => { clearFeedback(); setDeleting({ mode: 'all' }); } },
+        ]}><Trash2 size={16} aria-hidden="true" />{t('Hapus massal', 'Bulk delete')}<ChevronDown size={14} aria-hidden="true" /></AgendaActions>}
+      </div>
     </div>
     <Feedback error={actionError || error} />
     {notice && <p className="agenda-notice" role="status">{notice}</p>}
     {filtered.length ? [...months].map(([month, items]) => <section className="agenda-month" key={month}>
       <h2>{formatDate(fromKey(month + '-01'), { month: 'long', year: 'numeric' })}</h2>
       <div className="agenda-card-grid">{Array.from({ length: columns }, (_, column) => <ul className="agenda-card-column" key={column}>
-        {items.filter((_, index) => index % columns === column).map((event) => <AgendaCard key={event.id} event={event}
+        {items.filter((_, index) => index % columns === column).map((event) => <AgendaCard key={event.id} event={event} summary={summary}
           updating={Boolean(updating)} onToggle={toggle}
           onEdit={(item) => { clearFeedback(); setEditing(item); }}
           onDelete={(item) => { clearFeedback(); setDeleting({ event: item }); }} />)}
