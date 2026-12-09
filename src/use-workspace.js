@@ -26,6 +26,14 @@ export function pageFor(pathname) {
   return page === '/notifications' ? '/inbox' : page;
 }
 
+export function workspaceURL(url) {
+  if (pageFor(url.pathname) !== '/notes') return url;
+  const destination = new URL(url);
+  destination.pathname = '/dashboard';
+  destination.searchParams.delete('note');
+  return destination;
+}
+
 function animateRoute(element, direction, entering) {
   if (!element?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const horizontal = direction !== 0;
@@ -42,7 +50,7 @@ function animateRoute(element, direction, entering) {
   });
 }
 
-export function useWorkspace(pathname, content, view, unsaved) {
+export function useWorkspace(pathname, content, view) {
   const [user, setUser] = useState(null);
   const [data, setData] = useState(null);
   const [route, setRoute] = useState(() => new URL(location.href));
@@ -89,14 +97,10 @@ export function useWorkspace(pathname, content, view, unsaved) {
     if (!authenticated.current) return;
     const previous = currentRoute.current;
     const page = pageFor(url.pathname);
-    const newPage = page !== pageFor(previous.pathname) || ['date', 'new', 'project', 'task', 'note', 'message']
+    const newPage = page !== pageFor(previous.pathname) || ['date', 'new', 'project', 'task', 'message']
       .some((key) => url.searchParams.get(key) !== previous.searchParams.get(key));
     const space = url.searchParams.get('space');
     const newSpace = space !== active.current && (space !== null || previous.searchParams.has('space'));
-    if ((newPage || newSpace) && unsaved.current && !window.confirm(t('Buang perubahan catatan yang belum disimpan?', 'Discard unsaved note changes?'))) {
-      if (fromHistory) history.pushState(null, '', previous);
-      return;
-    }
     transition.current?.abort();
     motion.current?.cancel();
     if (!newPage && !newSpace) {
@@ -159,7 +163,7 @@ export function useWorkspace(pathname, content, view, unsaved) {
         setSwitching(false);
       }
     }
-  }, [content, view, unsaved]);
+  }, [content, view]);
 
   const switchSpace = useCallback((target, direction) => {
     const page = pageFor(currentRoute.current.pathname);
@@ -210,7 +214,11 @@ export function useWorkspace(pathname, content, view, unsaved) {
   }, [pathname, refresh]);
 
   useEffect(() => {
-    const restoreRoute = () => navigate(new URL(location.href), { fromHistory: true });
+    const restoreRoute = () => {
+      const destination = workspaceURL(new URL(location.href));
+      if (destination.href !== location.href) history.replaceState(history.state, '', destination);
+      navigate(destination, { fromHistory: true });
+    };
     window.addEventListener('popstate', restoreRoute);
     return () => window.removeEventListener('popstate', restoreRoute);
   }, [navigate]);

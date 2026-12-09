@@ -233,7 +233,17 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, 404, map[string]string{"error": "Halaman API tidak ditemukan."})
 	})
-	for _, page := range []string{"/{$}", "/dashboard", "/agenda", "/notes", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/inbox", "/projects", "/register", "/login", "/join"} {
+	redirectNotes := func(w http.ResponseWriter, r *http.Request) {
+		target := *r.URL
+		target.Path, target.RawPath = "/dashboard", ""
+		query := target.Query()
+		query.Del("note")
+		target.RawQuery = query.Encode()
+		http.Redirect(w, r, target.RequestURI(), http.StatusTemporaryRedirect)
+	}
+	mux.HandleFunc("GET /notes", redirectNotes)
+	mux.HandleFunc("GET /notes/{$}", redirectNotes)
+	for _, page := range []string{"/{$}", "/dashboard", "/agenda", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/inbox", "/projects", "/register", "/login", "/join"} {
 		mux.HandleFunc("GET "+page, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFile(w, r, "dist/index.html")
 		})

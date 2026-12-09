@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, BookOpen, CalendarDays, ChevronDown, FlaskConical, FolderKanban, Inbox as InboxIcon, LogOut, MessageSquare, Search, Settings2, UserRoundPlus } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronDown, FlaskConical, FolderKanban, Inbox as InboxIcon, LogOut, MessageSquare, Search, Settings2, UserRoundPlus } from 'lucide-react';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/source-sans-3';
 import { AllAgenda } from './agenda.jsx';
@@ -17,7 +17,7 @@ import { SettingsPage } from './settings.jsx';
 import { ChooseTeam, NewTeamForm, SpacePicker } from './spaces.jsx';
 import { api, Avatar, avatarUrl, Brand, Feedback, spaceHref } from './ui.jsx';
 import { t, useLanguage } from './i18n.js';
-import { pageFor, useWorkspace } from './use-workspace.js';
+import { pageFor, useWorkspace, workspaceURL } from './use-workspace.js';
 import './styles.css';
 import './secondary.css';
 import './workspace.css';
@@ -26,20 +26,20 @@ import './assistant.css';
 import './motion.css';
 import './planning.css';
 
-const pathname = location.pathname.replace(/\/$/, '') || '/';
-const NotesPage = lazy(() => import('./notes.jsx'));
+const initialUrl = workspaceURL(new URL(location.href));
+if (initialUrl.href !== location.href) history.replaceState(history.state, '', initialUrl);
+const pathname = initialUrl.pathname.replace(/\/$/, '') || '/';
 const authModes = { '/login': 'login', '/register': 'register', '/join': 'join' };
 const links = [
   ['/dashboard', 'Dashboard', 'Dashboard', CalendarDays],
   ['/projects', 'Proyek', 'Projects', FolderKanban],
-  ['/notes', 'Catatan', 'Notes', BookOpen],
   ['/messages', 'Pesan', 'Messages', MessageSquare],
   ['/inbox', 'Inbox', 'Inbox', InboxIcon],
   ['/invite', 'Undangan', 'Invitations', UserRoundPlus],
 ];
 const appPages = new Set(['/agenda', '/settings', '/settings/ai', ...links.map(([url]) => url)]);
 
-function Navigation({ user, space, pending, activePage, unsaved }) {
+function Navigation({ user, space, pending, activePage }) {
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
@@ -61,9 +61,8 @@ function Navigation({ user, space, pending, activePage, unsaved }) {
   }
 
   async function logout() {
-    if (unsaved.current && !window.confirm(t('Buang perubahan catatan yang belum disimpan?', 'Discard unsaved note changes?'))) return;
     setError('');
-    try { await api('/logout', 'POST'); unsaved.current = false; location.replace('/login'); }
+    try { await api('/logout', 'POST'); location.replace('/login'); }
     catch (error) { setError(error.message); }
   }
   return <aside className="app-sidebar">
@@ -109,8 +108,7 @@ function WorkspaceApp() {
   useLanguage();
   const content = useRef(null);
   const view = useRef(null);
-  const unsaved = useRef(false);
-  const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate } = useWorkspace(pathname, content, view, unsaved);
+  const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate } = useWorkspace(pathname, content, view);
   const [newTeam, setNewTeam] = useState(false);
   const [chatAssistantHost, setChatAssistantHost] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -159,7 +157,7 @@ function WorkspaceApp() {
   const teamPage = activePage === '/messages' || activePage === '/invite';
   return <div className="app-shell" onClick={followLink}>
     <a className="skip-link" href="#main-content">{t('Lewati ke konten', 'Skip to content')}</a>
-    <Navigation user={user} space={space} pending={pending} activePage={activePage} unsaved={unsaved} />
+    <Navigation user={user} space={space} pending={pending} activePage={activePage} />
     <div ref={view} id="main-content" className="workspace-content" tabIndex={-1}>
       {!activePage.startsWith('/settings') && <div className="space-bar-wrap">
         <div className="workspace-tools">
@@ -175,10 +173,7 @@ function WorkspaceApp() {
         <React.Fragment key={`${activePage}:${space.id}`}>
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
             : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
-            : activePage === '/notes' ? <Suspense fallback={<p className="page" role="status">{t('Memuat catatan…', 'Loading notes…')}</p>}>
-              <NotesPage key={route.searchParams.get('note') || ''} space={space} unsaved={unsaved} initialNoteId={route.searchParams.get('note')} />
-            </Suspense>
-              : activePage === '/inbox' ? <Inbox space={space} refresh={refresh} />
+            : activePage === '/inbox' ? <Inbox space={space} refresh={refresh} />
               : activePage === '/projects' && space.kind === 'team' ? <Projects space={space} members={members} user={user}
                 projectId={route.searchParams.get('project')} initialTask={route.searchParams.get('task')} navigate={openRoute} />
             : teamPage && space.kind === 'personal' ? <main className="page inner-page"><ChooseTeam page={activePage} spaces={spaces} onCreate={onCreate} /></main>
