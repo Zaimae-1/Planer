@@ -25,7 +25,7 @@ function encodeFile(file) {
   });
 }
 
-export function Chat({ user, members, space, initialMessages = null, assistantHost }) {
+export function Chat({ user, members, space, initialMessages = null, assistantHost, linkedMessage }) {
   const [messages, setMessages] = useState(() => initialMessages ?? []);
   const [loaded, setLoaded] = useState(initialMessages !== null);
   const [loadError, setLoadError] = useState('');
@@ -44,6 +44,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
   const thread = useRef(null);
   const nearBottom = useRef(true);
   const revision = useRef(0);
+  const openedMessage = useRef(null);
   const last = messages.at(-1)?.id;
   const pins = messages.filter((message) => message.pinned).sort((a, b) => b.pinned - a.pinned);
   const online = members.filter((member) => member.online).length;
@@ -79,7 +80,8 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
       fetching = true;
       const current = revision.current;
       try {
-        const result = await api('/messages', 'GET', undefined, { space: space.id });
+        const path = linkedMessage ? `/messages?message=${encodeURIComponent(linkedMessage)}` : '/messages';
+        const result = await api(path, 'GET', undefined, { space: space.id });
         if (mounted && current === revision.current) {
           setMessages(result.messages);
           setLoaded(true);
@@ -92,11 +94,24 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
     const timer = setInterval(read, 2300);
     document.addEventListener('visibilitychange', read);
     return () => { mounted = false; clearInterval(timer); document.removeEventListener('visibilitychange', read); };
-  }, [loadAttempt, space.id]);
+  }, [loadAttempt, space.id, linkedMessage]);
 
   useEffect(() => {
     if (nearBottom.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [last]);
+
+  useEffect(() => {
+    if (!linkedMessage) {
+      openedMessage.current = null;
+      return;
+    }
+    if (openedMessage.current === linkedMessage) return;
+    const message = document.getElementById(`message-${linkedMessage}`);
+    if (!message) return;
+    openedMessage.current = linkedMessage;
+    nearBottom.current = false;
+    message.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [linkedMessage, messages]);
 
   function addEmoji(symbol) {
     const input = field.current;
@@ -156,7 +171,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
             document.getElementById(`message-${message.id}`)?.scrollIntoView({ block: 'center', behavior: 'auto' }); setShowPins(false);
           }}>{message.name} · {messagePreview(message)}</button></li>)}</ul>}
         </div>}
-        <ChatThread messages={messages} me={user.id} loaded={loaded} loadError={loadError} thread={thread} nearBottom={nearBottom}
+        <ChatThread messages={messages} me={user.id} loaded={loaded} loadError={loadError} thread={thread} nearBottom={nearBottom} linkedMessage={linkedMessage}
           onReply={(selected) => { setReply(selected); field.current?.focus(); }} onPin={togglePin} retry={() => {
             setLoadError('');
             setLoadAttempt((attempt) => attempt + 1);

@@ -22,7 +22,8 @@ function messageFor(error) {
 }
 
 export function pageFor(pathname) {
-  return pathname.replace(/\/$/, '') || '/dashboard';
+  const page = pathname.replace(/\/$/, '') || '/dashboard';
+  return page === '/notifications' ? '/inbox' : page;
 }
 
 function animateRoute(element, direction, entering) {
@@ -88,7 +89,8 @@ export function useWorkspace(pathname, content, view, unsaved) {
     if (!authenticated.current) return;
     const previous = currentRoute.current;
     const page = pageFor(url.pathname);
-    const newPage = page !== pageFor(previous.pathname) || url.searchParams.get('date') !== previous.searchParams.get('date');
+    const newPage = page !== pageFor(previous.pathname) || ['date', 'new', 'project', 'task', 'note', 'message']
+      .some((key) => url.searchParams.get(key) !== previous.searchParams.get(key));
     const space = url.searchParams.get('space');
     const newSpace = space !== active.current && (space !== null || previous.searchParams.has('space'));
     if ((newPage || newSpace) && unsaved.current && !window.confirm(t('Buang perubahan catatan yang belum disimpan?', 'Discard unsaved note changes?'))) {
@@ -160,7 +162,8 @@ export function useWorkspace(pathname, content, view, unsaved) {
   }, [content, view, unsaved]);
 
   const switchSpace = useCallback((target, direction) => {
-    const url = new URL(currentRoute.current.pathname, location.origin);
+    const page = pageFor(currentRoute.current.pathname);
+    const url = new URL(page === '/projects' && target.kind === 'personal' ? '/dashboard' : page, location.origin);
     url.searchParams.set('space', target.id);
     return navigate(url, { direction, kind: target.kind });
   }, [navigate]);
@@ -168,6 +171,7 @@ export function useWorkspace(pathname, content, view, unsaved) {
   function closeLinkedDate() {
     const url = new URL(currentRoute.current);
     url.searchParams.delete('date');
+    url.searchParams.delete('new');
     history.replaceState(history.state, '', url);
     currentRoute.current = url;
     setRoute(url);

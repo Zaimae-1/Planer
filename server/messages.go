@@ -27,16 +27,16 @@ type message struct {
 	ReplyFile *string `json:"replyFile"`
 }
 
-func (a *app) writeMessages(w http.ResponseWriter, status int, team string) error {
+func (a *app) writeMessages(w http.ResponseWriter, status int, team, linked string) error {
 	rows, err := a.db.Query(
 		`SELECT m.id, m.author, a.name, m.body, m.sent, m.pinned, m.mime, m.filename, m.reply,
 		       parent.body, author.name, parent.filename
 		 FROM messages m JOIN accounts a ON a.id = m.author
 		 LEFT JOIN messages parent ON parent.id = m.reply LEFT JOIN accounts author ON author.id = parent.author
-		 WHERE m.team = $1 AND (m.pinned IS NOT NULL OR m.id IN (
+		 WHERE m.team = $1 AND (m.id = $2 OR m.pinned IS NOT NULL OR m.id IN (
 		   SELECT id FROM messages WHERE team = $1 ORDER BY sent DESC, id DESC LIMIT 100
 		 ))
-		 ORDER BY m.sent, m.id`, team)
+		 ORDER BY m.sent, m.id`, team, linked)
 	if err != nil {
 		return err
 	}
@@ -56,8 +56,8 @@ func (a *app) writeMessages(w http.ResponseWriter, status int, team string) erro
 	return respond(w, status, map[string]any{"messages": messages})
 }
 
-func (a *app) messages(w http.ResponseWriter, _ *http.Request, user *account) error {
-	return a.writeMessages(w, 200, user.team)
+func (a *app) messages(w http.ResponseWriter, r *http.Request, user *account) error {
+	return a.writeMessages(w, 200, user.team, r.URL.Query().Get("message"))
 }
 
 func allowedMedia(mime string) bool {
@@ -118,7 +118,7 @@ func (a *app) send(w http.ResponseWriter, r *http.Request, user *account) error 
 		randomToken(), user.team, user.ID, body.Text, body.Reply, timestamp(), mime, filename, media); err != nil {
 		return err
 	}
-	return a.writeMessages(w, 201, user.team)
+	return a.writeMessages(w, 201, user.team, "")
 }
 
 func (a *app) pin(w http.ResponseWriter, r *http.Request, user *account) error {
@@ -139,7 +139,7 @@ func (a *app) pin(w http.ResponseWriter, r *http.Request, user *account) error {
 	if err := ensureChanged(result, err, "Pesan tidak ditemukan."); err != nil {
 		return err
 	}
-	return a.writeMessages(w, 200, user.team)
+	return a.writeMessages(w, 200, user.team, "")
 }
 
 func (a *app) media(w http.ResponseWriter, r *http.Request, user *account) error {

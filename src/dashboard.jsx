@@ -59,19 +59,20 @@ function Members({ members, user }) {
   </section>;
 }
 
-export function Dashboard({ user, workspace, refresh, networkError, dateParam, onCloseLinkedDate }) {
+export function Dashboard({ user, workspace, refresh, networkError, dateParam, startAdding, onCloseLinkedDate }) {
   const weekdays = t(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   const today = dateKey();
   const date = linkedDate(dateParam);
-  const [lastLinkedDate, setLastLinkedDate] = useState(date);
-  const [agenda, setAgenda] = useState(() => date ? { date, fromLink: true } : null);
+  const linkKey = `${date || ''}:${startAdding}`;
+  const [lastLink, setLastLink] = useState(linkKey);
+  const [agenda, setAgenda] = useState(() => date ? { date, fromLink: true, startAdding } : null);
   const [month, setMonth] = useState(() => fromKey((agenda?.date || today).slice(0, 7) + '-01'));
   const [pending, setPending] = useState({});
   const [error, setError] = useState('');
-  if (date !== lastLinkedDate) {
-    setLastLinkedDate(date);
+  if (linkKey !== lastLink) {
+    setLastLink(linkKey);
     if (date) {
-      setAgenda({ date, fromLink: true });
+      setAgenda({ date, fromLink: true, startAdding });
       setMonth(fromKey(date.slice(0, 7) + '-01'));
       setError('');
     } else if (agenda?.fromLink) {
@@ -187,7 +188,7 @@ export function Dashboard({ user, workspace, refresh, networkError, dateParam, o
       </aside>
     </div>
     <footer className="page-footer"><CalendarPlus size={16} /> Planer <span>·</span> <Flag size={14} /> <a href="https://www.setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2026">SKB 2026</a><span>·</span><a href="https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027">SKB 2027</a><span>·</span><a href="https://www.un.org/en/observances/list-days-weeks">{t('Hari internasional PBB', 'UN international days')}</a></footer>
-    {agenda && <AgendaDialog date={agenda.date} startAdding={agenda.startAdding} close={closeAgenda}
+    {agenda && <AgendaDialog key={agenda.fromLink ? linkKey : 'calendar'} date={agenda.date} startAdding={agenda.startAdding} close={closeAgenda}
       holidays={holidays(agenda.date)} events={grouped.get(agenda.date) || []} pending={pending}
       error={error} onToggle={toggleEvent} onSave={saveEvent} />}
   </main>;

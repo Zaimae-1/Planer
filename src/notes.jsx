@@ -4,7 +4,7 @@ import { formatDate, t } from './i18n.js';
 import { NoteEditor } from './note-editor.jsx';
 import { api, Feedback, IconButton, Modal, spaceName } from './ui.jsx';
 
-export default function NotesPage({ space, unsaved }) {
+export default function NotesPage({ space, unsaved, initialNoteId = null }) {
   const [notes, setNotes] = useState(null);
   const [selected, setSelected] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -25,10 +25,10 @@ export default function NotesPage({ space, unsaved }) {
     api('/documents', 'GET', undefined, { space: space.id, signal: controller.signal }).then((items) => {
       if (controller.signal.aborted) return;
       setNotes(items);
-      setSelected((current) => items.some(({ id }) => id === current) ? current : items[0]?.id || null);
+      setSelected((current) => items.find(({ id }) => id === (current ?? initialNoteId))?.id || items[0]?.id || null);
     }).catch((problem) => { if (!controller.signal.aborted) setError(problem.message); });
     return () => controller.abort();
-  }, [space.id, retry]);
+  }, [space.id, retry, initialNoteId]);
 
   useEffect(() => {
     if (!selected) return;

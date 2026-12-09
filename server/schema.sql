@@ -54,3 +54,25 @@ CREATE TABLE IF NOT EXISTS messages (
   mime TEXT, filename TEXT, media BYTEA
 );
 CREATE INDEX IF NOT EXISTS messages_by_team ON messages(team, sent);
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY, space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  creator TEXT NOT NULL REFERENCES accounts(id), name TEXT NOT NULL, description TEXT NOT NULL,
+  created BIGINT NOT NULL, UNIQUE (id, space)
+);
+CREATE INDEX IF NOT EXISTS projects_by_space ON projects(space, created DESC);
+CREATE TABLE IF NOT EXISTS project_tasks (
+  id TEXT PRIMARY KEY, project TEXT NOT NULL, space TEXT NOT NULL,
+  title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('todo', 'doing', 'done')),
+  assignee TEXT, due TEXT NOT NULL, checklist JSONB NOT NULL DEFAULT '[]',
+  created BIGINT NOT NULL, assigned BIGINT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+  FOREIGN KEY (project, space) REFERENCES projects(id, space) ON DELETE CASCADE,
+  FOREIGN KEY (space, assignee) REFERENCES space_members(space, account)
+);
+CREATE INDEX IF NOT EXISTS tasks_by_project ON project_tasks(project, created, id);
+CREATE INDEX IF NOT EXISTS tasks_by_assignee ON project_tasks(space, assignee, assigned DESC);
+CREATE TABLE IF NOT EXISTS inbox_reads (
+  space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  item TEXT NOT NULL,
+  PRIMARY KEY (space, account, item)
+);

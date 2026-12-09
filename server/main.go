@@ -216,6 +216,16 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/invites/{id}/verify", a.endpoint(a.verify, "team", 0))
 	mux.HandleFunc("GET /api/notifications", a.endpoint(a.notifications, "signed", 0))
 	mux.HandleFunc("PATCH /api/notifications/{id}", a.endpoint(a.resolveInvite, "signed", 0))
+	mux.HandleFunc("GET /api/inbox", a.endpoint(a.inbox, "space", 0))
+	mux.HandleFunc("PUT /api/inbox/read", a.endpoint(a.readInboxItem, "space", 0))
+	mux.HandleFunc("GET /api/projects", a.endpoint(a.projects, "team", 0))
+	mux.HandleFunc("POST /api/projects", a.endpoint(a.createProject, "team", 0))
+	mux.HandleFunc("GET /api/projects/{project}", a.endpoint(a.projectBoard, "team", 0))
+	mux.HandleFunc("PUT /api/projects/{project}", a.endpoint(a.updateProject, "team", 0))
+	mux.HandleFunc("DELETE /api/projects/{project}", a.endpoint(a.deleteProject, "team", 0))
+	mux.HandleFunc("POST /api/projects/{project}/tasks", a.endpoint(a.createProjectTask, "team", 0))
+	mux.HandleFunc("PATCH /api/projects/{project}/tasks/{task}", a.endpoint(a.updateProjectTask, "team", 0))
+	mux.HandleFunc("DELETE /api/projects/{project}/tasks/{task}", a.endpoint(a.deleteProjectTask, "team", 0))
 	mux.HandleFunc("GET /api/messages", a.endpoint(a.messages, "team", 0))
 	mux.HandleFunc("POST /api/messages", a.endpoint(a.send, "team", 0))
 	mux.HandleFunc("PATCH /api/messages/{id}/pin", a.endpoint(a.pin, "team", 0))
@@ -223,7 +233,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, 404, map[string]string{"error": "Halaman API tidak ditemukan."})
 	})
-	for _, page := range []string{"/{$}", "/dashboard", "/agenda", "/notes", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/register", "/login", "/join"} {
+	for _, page := range []string{"/{$}", "/dashboard", "/agenda", "/notes", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/inbox", "/projects", "/register", "/login", "/join"} {
 		mux.HandleFunc("GET "+page, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFile(w, r, "dist/index.html")
 		})

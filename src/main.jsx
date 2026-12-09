@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ChevronDown, FlaskConical, LogOut, MessageSquare, Settings2, UserRoundPlus } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, ChevronDown, FlaskConical, FolderKanban, Inbox as InboxIcon, LogOut, MessageSquare, Search, Settings2, UserRoundPlus } from 'lucide-react';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/source-sans-3';
 import { AllAgenda } from './agenda.jsx';
@@ -10,7 +10,9 @@ import { AuthPage } from './auth.jsx';
 import { Chat } from './chat.jsx';
 import { Dashboard } from './dashboard.jsx';
 import { InvitePage } from './invite.jsx';
-import { Notifications } from './notifications.jsx';
+import { Inbox } from './inbox.jsx';
+import { Projects } from './projects.jsx';
+import { QuickSearch } from './quick-search.jsx';
 import { SettingsPage } from './settings.jsx';
 import { ChooseTeam, NewTeamForm, SpacePicker } from './spaces.jsx';
 import { api, Avatar, avatarUrl, Brand, Feedback, spaceHref } from './ui.jsx';
@@ -22,15 +24,17 @@ import './workspace.css';
 import './pages.css';
 import './assistant.css';
 import './motion.css';
+import './planning.css';
 
 const pathname = location.pathname.replace(/\/$/, '') || '/';
 const NotesPage = lazy(() => import('./notes.jsx'));
 const authModes = { '/login': 'login', '/register': 'register', '/join': 'join' };
 const links = [
   ['/dashboard', 'Dashboard', 'Dashboard', CalendarDays],
+  ['/projects', 'Proyek', 'Projects', FolderKanban],
   ['/notes', 'Catatan', 'Notes', BookOpen],
   ['/messages', 'Pesan', 'Messages', MessageSquare],
-  ['/notifications', 'Notifikasi', 'Notifications', Bell],
+  ['/inbox', 'Inbox', 'Inbox', InboxIcon],
   ['/invite', 'Undangan', 'Invitations', UserRoundPlus],
 ];
 const appPages = new Set(['/agenda', '/settings', '/settings/ai', ...links.map(([url]) => url)]);
@@ -65,10 +69,10 @@ function Navigation({ user, space, pending, activePage, unsaved }) {
   return <aside className="app-sidebar">
     <Brand space={space.id} />
     <nav className="nav-links" aria-label={t('Navigasi utama', 'Main navigation')}>
-      {links.map(([url, idLabel, enLabel, Icon]) =>
+      {links.filter(([url]) => url !== '/projects' || space.kind === 'team').map(([url, idLabel, enLabel, Icon]) =>
         <a href={spaceHref(url, space.id)} key={url} aria-current={activePage === url ? 'page' : activePage === '/agenda' && url === '/dashboard' ? 'location' : undefined}>
           <Icon size={19} aria-hidden="true" /> <span>{t(idLabel, enLabel)}</span>
-          {url === '/notifications' && pending > 0 && <span className="nav-count"><span className="sr-only">{t('Undangan baru ', 'New invitations ')}</span>{pending > 9 ? '9+' : pending}</span>}
+          {url === '/inbox' && space.kind === 'personal' && pending > 0 && <span className="nav-count"><span className="sr-only">{t('Undangan baru ', 'New invitations ')}</span>{pending > 9 ? '9+' : pending}</span>}
         </a>)}
     </nav>
     {user.demo && <a className="demo-account-link" href="/register">{t('Buat akun', 'Create an account')} <ArrowUpRight size={15} /></a>}
@@ -109,7 +113,30 @@ function WorkspaceApp() {
   const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate } = useWorkspace(pathname, content, view, unsaved);
   const [newTeam, setNewTeam] = useState(false);
   const [chatAssistantHost, setChatAssistantHost] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const activePage = pageFor(route.pathname);
+  const currentSpace = data?.workspace.space;
+
+  useEffect(() => {
+    if (!currentSpace) return;
+    function shortcut(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'k' || event.defaultPrevented || event.repeat) return;
+      const dialog = document.querySelector('dialog[open]');
+      if (dialog && !dialog.classList.contains('planer-search')) return;
+      event.preventDefault();
+      setSearchOpen((open) => !open);
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [currentSpace?.id]);
+
+  useEffect(() => {
+    if (activePage === '/projects' && currentSpace?.kind === 'personal') {
+      navigate(new URL(spaceHref('/dashboard', currentSpace.id), location.origin));
+    }
+  }, [activePage, currentSpace?.id, navigate]);
+
+  const openRoute = (href) => navigate(new URL(href, location.origin));
 
   function followLink(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -134,8 +161,14 @@ function WorkspaceApp() {
     <a className="skip-link" href="#main-content">{t('Lewati ke konten', 'Skip to content')}</a>
     <Navigation user={user} space={space} pending={pending} activePage={activePage} unsaved={unsaved} />
     <div ref={view} id="main-content" className="workspace-content" tabIndex={-1}>
-      {activePage !== '/notifications' && !activePage.startsWith('/settings') && <div className="space-bar-wrap">
-        <SpacePicker spaces={spaces} current={space} switching={switching} onSwitch={switchSpace} onCreate={onCreate} />
+      {!activePage.startsWith('/settings') && <div className="space-bar-wrap">
+        <div className="workspace-tools">
+          <SpacePicker spaces={spaces} current={space} switching={switching} onSwitch={switchSpace} onCreate={onCreate} />
+          <button type="button" className="button button-secondary workspace-search-button" aria-label={t('Pencarian cepat', 'Quick search')}
+            aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}>
+            <Search size={17} /><span>{t('Cari', 'Search')}</span><kbd>Ctrl K</kbd>
+          </button>
+        </div>
         <Feedback error={switchError} />
       </div>}
       <div className="workspace-route" ref={content} inert={switching}>
@@ -143,19 +176,23 @@ function WorkspaceApp() {
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
             : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
             : activePage === '/notes' ? <Suspense fallback={<p className="page" role="status">{t('Memuat catatan…', 'Loading notes…')}</p>}>
-              <NotesPage space={space} unsaved={unsaved} />
+              <NotesPage key={route.searchParams.get('note') || ''} space={space} unsaved={unsaved} initialNoteId={route.searchParams.get('note')} />
             </Suspense>
-              : activePage === '/notifications' ? <Notifications items={notifications} refresh={refresh} error={switchError || error} />
+              : activePage === '/inbox' ? <Inbox space={space} refresh={refresh} />
+              : activePage === '/projects' && space.kind === 'team' ? <Projects space={space} members={members} user={user}
+                projectId={route.searchParams.get('project')} initialTask={route.searchParams.get('task')} navigate={openRoute} />
             : teamPage && space.kind === 'personal' ? <main className="page inner-page"><ChooseTeam page={activePage} spaces={spaces} onCreate={onCreate} /></main>
-              : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} assistantHost={setChatAssistantHost} />
+              : activePage === '/messages' ? <Chat user={user} members={members} space={space} initialMessages={initialMessages} assistantHost={setChatAssistantHost}
+                linkedMessage={route.searchParams.get('message')} />
                 : activePage === '/invite' ? <InvitePage user={user} members={members} space={space} />
                   : activePage === '/agenda' ? <AllAgenda workspace={workspace} error={error} refresh={refresh} />
                     : <Dashboard user={user} workspace={workspace} refresh={refresh} networkError={error}
-                      dateParam={route.searchParams.get('date')} onCloseLinkedDate={closeLinkedDate} />}
+                      dateParam={route.searchParams.get('date')} startAdding={route.searchParams.get('new') === '1'} onCloseLinkedDate={closeLinkedDate} />}
         </React.Fragment>
       </div>
     </div>
     <PlanerAssistant key={space.id} workspace={workspace} refresh={refresh} launcherHost={chatAssistantHost} />
+    {searchOpen && <QuickSearch key={space.id} workspace={workspace} onClose={() => setSearchOpen(false)} navigate={openRoute} />}
     {newTeam && <NewTeamForm close={() => setNewTeam(false)} onCreated={(team) => {
       setNewTeam(false);
       navigate(new URL(spaceHref('/dashboard', team.id), location.origin));

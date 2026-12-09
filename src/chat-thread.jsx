@@ -33,9 +33,9 @@ function Attachment({ message }) {
   return <audio {...media} controls preload="metadata" />;
 }
 
-function Message({ message, mine, onReply, onPin }) {
+function Message({ message, mine, linked, onReply, onPin }) {
   const sent = new Date(message.sent);
-  return <li id={`message-${message.id}`} className={`message-row ${mine ? 'mine' : ''}`}>
+  return <li id={`message-${message.id}`} className={`message-row ${mine ? 'mine' : ''}`} data-linked={linked}>
     {!mine && <Avatar name={message.name} />}
     <article className="message-bubble">
       {!mine && <strong className="sender">{message.name}</strong>}
@@ -53,7 +53,7 @@ function Message({ message, mine, onReply, onPin }) {
   </li>;
 }
 
-export function ChatThread({ messages, me, loaded, loadError, retry, thread, nearBottom, onReply, onPin }) {
+export function ChatThread({ messages, me, loaded, loadError, retry, thread, nearBottom, linkedMessage, onReply, onPin }) {
   const today = dateKey();
   return <div className="chat-thread" ref={thread} onScroll={(event) => {
     const el = event.currentTarget;
@@ -65,7 +65,7 @@ export function ChatThread({ messages, me, loaded, loadError, retry, thread, nea
         const firstOfDay = index === 0 || dateKey(new Date(messages[index - 1].sent)) !== day;
         return <Fragment key={message.id}>
           {firstOfDay && <li className="chat-date"><time dateTime={day}>{day === today ? t("Hari ini", "Today") : formatDate(fromKey(day), { dateStyle: 'long' })}</time></li>}
-          <Message message={message} mine={message.author === me} onReply={onReply} onPin={onPin} />
+          <Message message={message} mine={message.author === me} linked={message.id === linkedMessage} onReply={onReply} onPin={onPin} />
         </Fragment>;
       })}
     </ol> : !loaded && !loadError ? <ChatSkeleton /> : <div className="chat-empty">

@@ -140,6 +140,34 @@ function AgendaCard({ event, summary, onEdit, onToggle, onDelete, updating }) {
   </li>;
 }
 
+function AgendaTable({ events, space, onEdit, onToggle, onDelete, updating }) {
+  return <div className="panel agenda-table-wrap" tabIndex={0} role="region" aria-label={t('Tabel agenda', 'Agenda table')}>
+    <table className="agenda-table">
+      <thead><tr>
+        <th scope="col">{t('Agenda', 'Agenda')}</th><th scope="col">{t('Tanggal', 'Date')}</th><th scope="col">{t('Jam', 'Time')}</th>
+        <th scope="col">{t('Prioritas', 'Priority')}</th><th scope="col">{t('Status', 'Status')}</th><th scope="col">{t('Tindakan', 'Actions')}</th>
+      </tr></thead>
+      <tbody>{events.map((event) => {
+        const priority = event.priority || 'none';
+        const start = agendaStart(event);
+        return <tr key={event.id}>
+          <th scope="row"><a className="agenda-table-name" href={`${spaceHref('/dashboard', space.id)}&date=${event.date}`}>{event.title}</a></th>
+          <td><time dateTime={event.date}>{formatDate(fromKey(event.date), { day: 'numeric', month: 'short', year: 'numeric' })}</time></td>
+          <td>{start ? <time dateTime={start}>{formatEventTime(start)}</time> : formatEventTime('')}</td>
+          <td><span className={`agenda-priority priority-${priority}`}>{priorities()[priority]}</span></td>
+          <td><span className={`agenda-status${event.done ? ' done' : ''}`}>{event.done ? t('Selesai', 'Done') : t('Belum selesai', 'To do')}</span></td>
+          <td><div className="agenda-table-actions">
+            <IconButton label={t('Edit agenda', 'Edit agenda')} onClick={() => onEdit(event)}><Pencil size={16} /></IconButton>
+            <IconButton label={event.done ? t('Tandai belum selesai', 'Mark as to do') : t('Tandai selesai', 'Mark as done')} disabled={updating}
+              onClick={() => onToggle(event)}>{event.done ? <RotateCcw size={16} /> : <Check size={16} />}</IconButton>
+            <IconButton label={t('Hapus agenda', 'Delete agenda')} onClick={() => onDelete(event)}><Trash2 size={16} /></IconButton>
+          </div></td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </div>;
+}
+
 function DeleteAgendaDialog({ target, space, close, onDelete }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -178,6 +206,7 @@ export function AllAgenda({ workspace, error, refresh }) {
   const { space, events } = workspace;
   const [filter, setFilter] = useState('all');
   const [summary, setSummary] = useState(false);
+  const [table, setTable] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [updating, setUpdating] = useState(null);
@@ -194,6 +223,13 @@ export function AllAgenda({ workspace, error, refresh }) {
     setActionError('');
     setNotice('');
   }
+
+  const actions = {
+    updating: Boolean(updating),
+    onToggle: toggle,
+    onEdit: (item) => { clearFeedback(); setEditing(item); },
+    onDelete: (item) => { clearFeedback(); setDeleting({ event: item }); },
+  };
 
   async function toggle(event) {
     if (updating) return;
@@ -228,10 +264,14 @@ export function AllAgenda({ workspace, error, refresh }) {
         </button>)}
       </div>
       <div className="agenda-view-controls">
-        <div className="agenda-view-mode" role="group" aria-label={t('Tampilan jadwal', 'Schedule view')}>
+        <div className="agenda-view-mode" role="group" aria-label={t('Tampilan agenda', 'Agenda layout')}>
+          <button type="button" className="button" aria-pressed={!table} onClick={() => setTable(false)}>{t('Kartu', 'Cards')}</button>
+          <button type="button" className="button" aria-pressed={table} onClick={() => setTable(true)}>{t('Tabel', 'Table')}</button>
+        </div>
+        {!table && <div className="agenda-view-mode" role="group" aria-label={t('Tampilan jadwal', 'Schedule view')}>
           <button type="button" className="button" aria-pressed={!summary} onClick={() => setSummary(false)}>{t('Jam lengkap', 'Full schedule')}</button>
           <button type="button" className="button" aria-pressed={summary} onClick={() => setSummary(true)}>{t('Ringkasan', 'Summary')}</button>
-        </div>
+        </div>}
         {events.length > 0 && <AgendaActions items={[
           { label: t('Hapus agenda selesai', 'Delete completed agendas'), Icon: Check, disabled: !hasCompleted, danger: true,
             action: () => { clearFeedback(); setDeleting({ mode: 'completed' }); } },
@@ -242,13 +282,10 @@ export function AllAgenda({ workspace, error, refresh }) {
     </div>
     <Feedback error={actionError || error} />
     {notice && <p className="agenda-notice" role="status">{notice}</p>}
-    {filtered.length ? [...months].map(([month, items]) => <section className="agenda-month" key={month}>
+    {filtered.length ? table ? <AgendaTable events={filtered} space={space} {...actions} /> : [...months].map(([month, items]) => <section className="agenda-month" key={month}>
       <h2>{formatDate(fromKey(month + '-01'), { month: 'long', year: 'numeric' })}</h2>
       <div className="agenda-card-grid">{Array.from({ length: columns }, (_, column) => <ul className="agenda-card-column" key={column}>
-        {items.filter((_, index) => index % columns === column).map((event) => <AgendaCard key={event.id} event={event} summary={summary}
-          updating={Boolean(updating)} onToggle={toggle}
-          onEdit={(item) => { clearFeedback(); setEditing(item); }}
-          onDelete={(item) => { clearFeedback(); setDeleting({ event: item }); }} />)}
+        {items.filter((_, index) => index % columns === column).map((event) => <AgendaCard key={event.id} event={event} summary={summary} {...actions} />)}
       </ul>)}</div>
     </section>) : <section className="panel empty-feature">
       <span className="section-icon section-icon-blue"><CalendarDays size={21} /></span>
