@@ -276,7 +276,6 @@
 }
 @media (max-width: 800px) {
   .dashboard-grid, .invite-grid { grid-template-columns: minmax(0, 1fr); }
-  .dashboard-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .auth-layout { grid-template-columns: minmax(345px, 1fr) minmax(0, .75fr); }
   .auth-art { padding: 20px; }
   .auth-art::before { background-size: auto 43%; background-position: 89% 38%; }
@@ -305,7 +304,6 @@
   .hero p { font-size: .8rem; margin-bottom: 12px; }
   .hero-kicker { font-size: .59rem; }
   .dashboard-grid { margin-top: 13px; }
-  .dashboard-aside { grid-template-columns: minmax(0, 1fr); }
   .calendar { padding: 8px; border-radius: 9px; }
   .calendar-header { margin-bottom: 12px; }
   .calendar-header .section-icon { display: none; }

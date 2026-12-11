@@ -76,35 +76,40 @@ function Navigation({ user, space, pending, activePage }) {
           <Icon size={19} aria-hidden="true" /> <span>{t(idLabel, enLabel)}</span>
           {url === '/inbox' && space.kind === 'personal' && pending > 0 && <span className="nav-count"><span className="sr-only">{t('Undangan baru ', 'New invitations ')}</span>{pending > 9 ? '9+' : pending}</span>}
         </a>)}
-    </nav>
-    {user.demo && <a className="demo-account-link" href="/register">{t('Buat akun', 'Create an account')} <ArrowUpRight size={15} /></a>}
-    <div className="header-profile">
-      {user.demo && <span className="demo-badge"><FlaskConical size={14} /> Demo</span>}
-      <div className="profile-menu" ref={profile}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (menuOpen && event.key === 'Escape') {
-            event.preventDefault();
-            closeProfile();
-          }
-        }}>
-        <button type="button" className="profile-trigger" ref={trigger} aria-expanded={menuOpen} aria-controls={menuId}
-          onClick={() => setMenuOpen((open) => !open)}>
-          <Avatar name={user.name} src={avatarUrl(user)} /><span className="profile-copy"><strong>{user.name.split(' ')[0]}</strong><small>@{user.username}</small></span>
-          <ChevronDown size={15} aria-hidden="true" />
-          <span className="sr-only">{t('Menu akun', 'Account menu')}</span>
-        </button>
-        <div className="account-menu" id={menuId} inert={!menuOpen}>
-          <a href={spaceHref('/settings', space.id)} onClick={closeProfile}><Settings2 size={16} aria-hidden="true" /> {t('Pengaturan', 'Settings')}</a>
-          {user.admin && <a href={spaceHref('/admin', space.id)} onClick={closeProfile}><ShieldCheck size={16} aria-hidden="true" /> Admin</a>}
-          {user.demo && <a href="/register" className="mobile-create-account"><ArrowUpRight size={16} aria-hidden="true" /> {t('Buat akun', 'Create an account')}</a>}
-          <button type="button" onClick={logout}><LogOut size={16} aria-hidden="true" /> {t('Keluar', 'Log out')}</button>
-          <Feedback error={error} />
+      {user.demo && <div className="demo-account-option"><a className="demo-account-link" href="/register">{t('Buat akun', 'Create an account')} <ArrowUpRight size={15} /></a></div>}
+      <div className="header-profile">
+        {user.demo && <span className="demo-badge"><FlaskConical size={14} /> Demo</span>}
+        <div className="profile-menu" ref={profile}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (menuOpen && event.key === 'Escape') {
+              event.preventDefault();
+              closeProfile();
+            }
+          }}>
+          <button type="button" className="profile-trigger" ref={trigger} aria-expanded={menuOpen} aria-controls={menuId}
+            onClick={() => setMenuOpen((open) => !open)}>
+            <Avatar name={user.name} src={avatarUrl(user)} /><span className="profile-copy"><strong>{user.name.split(' ')[0]}</strong><small>@{user.username}</small></span>
+            <ChevronDown size={15} aria-hidden="true" />
+            <span className="profile-nav-label">{t('Profil', 'Profile')}</span>
+            <span className="sr-only">{t('Menu akun', 'Account menu')}</span>
+          </button>
+          <div className="account-menu" id={menuId} inert={!menuOpen}>
+            <div className="account-menu-identity">
+              <strong>{user.name}</strong>
+              <small>@{user.username}</small>
+            </div>
+            <a href={spaceHref('/settings', space.id)} onClick={closeProfile}><Settings2 size={16} aria-hidden="true" /> {t('Pengaturan', 'Settings')}</a>
+            {user.admin && <a href={spaceHref('/admin', space.id)} onClick={closeProfile}><ShieldCheck size={16} aria-hidden="true" /> Admin</a>}
+            {user.demo && <a href="/register" className="mobile-create-account"><ArrowUpRight size={16} aria-hidden="true" /> {t('Buat akun', 'Create an account')}</a>}
+            <button type="button" onClick={logout}><LogOut size={16} aria-hidden="true" /> {t('Keluar', 'Log out')}</button>
+            <Feedback error={error} />
+          </div>
         </div>
       </div>
-    </div>
+    </nav>
   </aside>;
 }
 

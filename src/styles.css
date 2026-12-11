@@ -38,12 +38,12 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.08; }
 .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--blue); color: white; border-radius: 9px; }
 .brand-dot { color: var(--blue); margin-left: -8px; }
 .nav-links { display: flex; gap: 4px; }
-.nav-links a {
+.nav-links > a {
   white-space: nowrap; display: flex; align-items: center; gap: 8px;
   border-radius: 8px; padding: 11px 13px; color: var(--muted); font-size: .88rem; font-weight: 700;
 }
-.nav-links a:hover { color: var(--blue-dark); background: #f4f5ff; }
-.nav-links [aria-current] { color: var(--blue-dark); background: var(--blue-soft); }
+.nav-links > a:hover { color: var(--blue-dark); background: #f4f5ff; }
+.nav-links > [aria-current] { color: var(--blue-dark); background: var(--blue-soft); }
 .header-profile { display: flex; gap: 12px; align-items: center; max-width: 100%; }
 .demo-badge { background: #f3f5e6; color: #4f5721; font-size: .74rem; font-weight: 800; border-radius: 100px; padding: 5px 9px; display: inline-flex; align-items: center; gap: 5px; }
 .profile-menu { position: relative; min-width: 0; }
@@ -56,6 +56,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.08; }
 .account-menu a, .account-menu button { color: var(--ink); border: 0; text-align: left; background: transparent; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 6px; font-size: .85rem; font-weight: 650; }
 .account-menu a:hover, .account-menu button:hover { background: var(--blue-soft); }
 .account-menu .mobile-create-account { display: none; }
+.profile-nav-label, .account-menu-identity { display: none; }
 .skip-link { position: fixed; z-index: 20; top: 12px; left: 12px; padding: 10px; transform: translateY(-150%); background: white; border-radius: 6px; }
 .skip-link:focus { transform: none; }
 
