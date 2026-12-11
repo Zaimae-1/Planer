@@ -66,6 +66,9 @@ func (a *app) endpoint(fn handler, access string, limit int) http.HandlerFunc {
 			if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 				return fail(403, "Akses lintas situs diblokir.")
 			}
+			if strings.ContainsRune(r.URL.Path, 0) || strings.Contains(r.URL.RawQuery, "%00") {
+				return invalid("Format data tidak valid.")
+			}
 			user, err := a.session(r)
 			if err != nil {
 				return err

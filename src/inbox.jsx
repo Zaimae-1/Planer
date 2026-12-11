@@ -71,7 +71,10 @@ export function Inbox({ space, refresh }) {
         return <li key={item.key} className="panel notification inbox-item" data-unread={!item.read}>
           <span className={`section-icon ${isReminder ? 'section-icon-green' : 'section-icon-blue'}`}><Icon size={19} /></span>
           <div className="notification-copy">
-            <div className="inbox-kind">{!item.read && <span className="inbox-dot" aria-label={t('Belum dibaca', 'Unread')} />}{kind}</div>
+            <div className="inbox-kind">{!item.read && <>
+              <span className="inbox-dot" aria-hidden="true" />
+              <span className="sr-only">{t('Belum dibaca', 'Unread')}</span>
+            </>}{kind}</div>
             <h2>{item.title}</h2>{detail && <p>{detail}</p>}
             <time dateTime={isReminder ? item.target : when.toISOString()}>{formatDate(when, { day: 'numeric', month: 'short', ...(!isReminder && { hour: '2-digit', minute: '2-digit' }) })}</time>
           </div>

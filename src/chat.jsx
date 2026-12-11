@@ -45,6 +45,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
   const nearBottom = useRef(true);
   const revision = useRef(0);
   const openedMessage = useRef(null);
+  const messageQuery = linkedMessage ? `?message=${encodeURIComponent(linkedMessage)}` : '';
   const last = messages.at(-1)?.id;
   const pins = messages.filter((message) => message.pinned).sort((a, b) => b.pinned - a.pinned);
   const online = members.filter((member) => member.online).length;
@@ -80,8 +81,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
       fetching = true;
       const current = revision.current;
       try {
-        const path = linkedMessage ? `/messages?message=${encodeURIComponent(linkedMessage)}` : '/messages';
-        const result = await api(path, 'GET', undefined, { space: space.id });
+        const result = await api('/messages' + messageQuery, 'GET', undefined, { space: space.id });
         if (mounted && current === revision.current) {
           setMessages(result.messages);
           setLoaded(true);
@@ -94,7 +94,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
     const timer = setInterval(read, 2300);
     document.addEventListener('visibilitychange', read);
     return () => { mounted = false; clearInterval(timer); document.removeEventListener('visibilitychange', read); };
-  }, [loadAttempt, space.id, linkedMessage]);
+  }, [loadAttempt, space.id, messageQuery]);
 
   useEffect(() => {
     if (nearBottom.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
@@ -130,7 +130,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
     setError('');
     try {
       const attachment = file && await encodeFile(file);
-      const result = await api('/messages', 'POST', { text, reply: reply?.id, attachment }, { space: space.id });
+      const result = await api('/messages' + messageQuery, 'POST', { text, reply: reply?.id, attachment }, { space: space.id });
       revision.current++;
       nearBottom.current = true;
       setMessages(result.messages);
@@ -148,7 +148,7 @@ export function Chat({ user, members, space, initialMessages = null, assistantHo
   async function togglePin(message) {
     setError('');
     try {
-      const result = await api(`/messages/${message.id}/pin`, 'PATCH', { pinned: !message.pinned }, { space: space.id });
+      const result = await api(`/messages/${message.id}/pin${messageQuery}`, 'PATCH', { pinned: !message.pinned }, { space: space.id });
       revision.current++;
       setMessages(result.messages);
     } catch (error) { setError(error.message); }

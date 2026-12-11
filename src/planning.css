@@ -1,6 +1,6 @@
 .workspace-tools { display: flex; align-items: center; gap: 7px; }
 .workspace-tools .space-strip { flex: 1; }
-.workspace-search-button { min-height: 36px; color: var(--muted); white-space: nowrap; }
+.workspace-search-button { position: relative; min-height: 36px; color: var(--muted); white-space: nowrap; }
 .workspace-search-button kbd { color: var(--muted); border: 1px solid var(--line); background: var(--paper); border-radius: 4px; padding: 1px 4px; font-size: .68rem; font-weight: 650; }
 
 .project-page-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
@@ -102,7 +102,7 @@
 }
 @media (max-width: 620px) {
   .workspace-search-button { width: 34px; padding: 0; flex-shrink: 0; }
-  .workspace-search-button > span { display: none; }
+  .workspace-search-button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .project-board { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .project-column { min-height: 128px; }
   .project-column-empty { min-height: 63px; }

@@ -71,7 +71,7 @@ func (a *app) addSpace(w http.ResponseWriter, r *http.Request, user *account) er
 		return err
 	}
 	body.Name = strings.TrimSpace(body.Name)
-	if n := utf8.RuneCountInString(body.Name); n < 2 || n > 60 {
+	if n := utf8.RuneCountInString(body.Name); n < 2 || n > 60 || strings.ContainsRune(body.Name, 0) {
 		return invalid("Nama tim harus berisi 2–60 karakter.")
 	}
 	tx, err := a.db.BeginTx(r.Context(), nil)

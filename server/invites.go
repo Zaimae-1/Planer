@@ -54,7 +54,7 @@ func (a *app) invite(w http.ResponseWriter, r *http.Request, user *account) erro
 
 func (a *app) inviteAccount(w http.ResponseWriter, r *http.Request, user *account, identifier string) error {
 	identifier = strings.TrimPrefix(identifier, "@")
-	if len(identifier) > 120 {
+	if len(identifier) > 120 || strings.ContainsRune(identifier, 0) {
 		return invalid("Username, email, atau nomor HP tidak valid.")
 	}
 	phone := normalizePhone(identifier)

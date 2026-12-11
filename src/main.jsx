@@ -167,9 +167,9 @@ function WorkspaceApp() {
       {!activePage.startsWith('/settings') && <div className="space-bar-wrap">
         <div className="workspace-tools">
           <SpacePicker spaces={spaces} current={space} switching={switching} onSwitch={switchSpace} onCreate={onCreate} />
-          <button type="button" className="button button-secondary workspace-search-button" aria-label={t('Pencarian cepat', 'Quick search')}
+          <button type="button" className="button button-secondary workspace-search-button"
             aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}>
-            <Search size={17} /><span>{t('Cari', 'Search')}</span><kbd>Ctrl K</kbd>
+            <Search size={17} aria-hidden="true" /><span>{t('Cari', 'Search')}</span><kbd aria-hidden="true">Ctrl K</kbd>
           </button>
         </div>
         <Feedback error={switchError} />
@@ -177,7 +177,7 @@ function WorkspaceApp() {
       <div className="workspace-route" ref={content} inert={switching}>
         <React.Fragment key={`${activePage}:${space.id}`}>
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
-            : activePage === '/settings' ? <SettingsPage user={user} onProfile={(profile) => setUser((current) => ({ ...profile, admin: current.admin }))} space={space} />
+            : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
             : activePage === '/inbox' ? <Inbox space={space} refresh={refresh} />
               : activePage === '/projects' && space.kind === 'team' ? <Projects space={space} members={members} user={user}
                 projectId={route.searchParams.get('project')} initialTask={route.searchParams.get('task')} navigate={openRoute} />

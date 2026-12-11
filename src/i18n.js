@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { timeZone } from '../shared/dates.js';
 
-let language = localStorage.getItem('planer-language') === 'en' ? 'en' : 'id';
+let language = 'id';
+try {
+  if (localStorage.getItem('planer-language') === 'en') language = 'en';
+} catch {
+  // The session language can still be used when browser storage is blocked.
+}
 const listeners = new Set();
 document.documentElement.lang = language;
 
@@ -18,7 +23,11 @@ export function setLanguage(value) {
   if (value !== 'id' && value !== 'en') return;
   if (language === value) return;
   language = value;
-  localStorage.setItem('planer-language', value);
+  try {
+    localStorage.setItem('planer-language', value);
+  } catch {
+    // The server keeps the preference for the signed-in account.
+  }
   document.documentElement.lang = value;
   listeners.forEach((listener) => listener());
 }

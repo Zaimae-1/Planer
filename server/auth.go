@@ -169,7 +169,7 @@ func (c *contact) validate() error {
 	switch {
 	case !usernamePattern.MatchString(c.Username):
 		return invalid("Username harus berisi 3–30 huruf, angka, titik, setrip, atau garis bawah.")
-	case len(c.Email) > 120 || !emailPattern.MatchString(c.Email):
+	case len(c.Email) > 120 || strings.ContainsRune(c.Email, 0) || !emailPattern.MatchString(c.Email):
 		return invalid("Masukkan alamat email yang valid.")
 	case !phonePattern.MatchString(c.Phone):
 		return invalid("Masukkan nomor HP yang valid.")
@@ -269,7 +269,7 @@ func (a *app) login(w http.ResponseWriter, r *http.Request, _ *account) error {
 		return err
 	}
 	denied := fail(401, "Email, nomor HP, atau kata sandi salah.")
-	if utf8.RuneCountInString(body.Password) > 128 {
+	if utf8.RuneCountInString(body.Password) > 128 || strings.ContainsRune(body.Identifier, 0) {
 		return denied
 	}
 	user, err := readAccount(a.db.QueryRow("SELECT "+accountColumns+" FROM accounts a WHERE password IS NOT NULL AND (email = $1 OR phone = $2)",

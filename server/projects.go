@@ -182,6 +182,9 @@ func (task *projectTask) validate(r *http.Request, tx *sql.Tx, space string) err
 		}
 	}
 	if task.Assignee != "" {
+		if strings.ContainsRune(task.Assignee, 0) {
+			return invalid("Pilih penanggung jawab dari anggota tim ini.")
+		}
 		var member string
 		err := tx.QueryRowContext(r.Context(), "SELECT account FROM space_members WHERE space=$1 AND account=$2 FOR KEY SHARE",
 			space, task.Assignee).Scan(&member)

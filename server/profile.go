@@ -17,10 +17,11 @@ import (
 type ownProfile struct {
 	*account
 	Phone string `json:"phone"`
+	Admin bool   `json:"admin,omitempty"`
 }
 
 func (a *app) profile(w http.ResponseWriter, _ *http.Request, user *account) error {
-	return respond(w, 200, ownProfile{user, user.phone})
+	return respond(w, 200, ownProfile{user, user.phone, user.admin && !user.Demo})
 }
 
 func (a *app) changeLanguage(w http.ResponseWriter, r *http.Request, user *account) error {
@@ -136,7 +137,7 @@ func (a *app) saveProfile(w http.ResponseWriter, r *http.Request, user *account)
 		return err
 	}
 	saved.Name, saved.Username, saved.Email, saved.phone = body.Name, body.Username, body.Email, body.Phone
-	return respond(w, 200, ownProfile{saved, saved.phone})
+	return respond(w, 200, ownProfile{saved, saved.phone, saved.admin})
 }
 
 func (a *app) avatar(w http.ResponseWriter, r *http.Request, user *account) error {

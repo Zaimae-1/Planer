@@ -83,6 +83,9 @@ func (a *app) send(w http.ResponseWriter, r *http.Request, user *account) error 
 		return err
 	}
 	body.Text = strings.TrimSpace(body.Text)
+	if strings.ContainsRune(body.Text, 0) || body.Reply != nil && strings.ContainsRune(*body.Reply, 0) {
+		return invalid("Format data tidak valid.")
+	}
 	if utf8.RuneCountInString(body.Text) > 4000 {
 		return invalid("Pesan maksimal 4.000 karakter.")
 	}
@@ -97,7 +100,7 @@ func (a *app) send(w http.ResponseWriter, r *http.Request, user *account) error 
 		if !allowedMedia(file.Mime) {
 			return invalid("Format file belum didukung.")
 		}
-		if file.Name == "" || utf8.RuneCountInString(file.Name) > 180 {
+		if file.Name == "" || utf8.RuneCountInString(file.Name) > 180 || strings.ContainsRune(file.Name, 0) {
 			return invalid("Nama file harus berisi 1–180 karakter.")
 		}
 		if len(file.Data) == 0 || len(file.Data) > uploadLimit {
@@ -118,7 +121,7 @@ func (a *app) send(w http.ResponseWriter, r *http.Request, user *account) error 
 		randomToken(), user.team, user.ID, body.Text, body.Reply, timestamp(), mime, filename, media); err != nil {
 		return err
 	}
-	return a.writeMessages(w, 201, user.team, "")
+	return a.writeMessages(w, 201, user.team, r.URL.Query().Get("message"))
 }
 
 func (a *app) pin(w http.ResponseWriter, r *http.Request, user *account) error {
@@ -139,7 +142,7 @@ func (a *app) pin(w http.ResponseWriter, r *http.Request, user *account) error {
 	if err := ensureChanged(result, err, "Pesan tidak ditemukan."); err != nil {
 		return err
 	}
-	return a.writeMessages(w, 200, user.team, "")
+	return a.writeMessages(w, 200, user.team, r.URL.Query().Get("message"))
 }
 
 func (a *app) media(w http.ResponseWriter, r *http.Request, user *account) error {

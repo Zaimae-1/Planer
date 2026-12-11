@@ -29,6 +29,9 @@ func (a *app) adminLogin(w http.ResponseWriter, r *http.Request, _ *account) err
 		return denied
 	}
 	username := strings.TrimPrefix(strings.TrimSpace(body.Username), "@")
+	if strings.ContainsRune(username, 0) {
+		return denied
+	}
 	user, err := readAccount(a.db.QueryRowContext(r.Context(), "SELECT "+accountColumns+`
 		FROM accounts a JOIN admin_account owner ON owner.account=a.id
 		WHERE NOT a.demo AND a.password IS NOT NULL AND lower(a.username)=lower($1)`, username))
