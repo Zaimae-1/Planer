@@ -3,7 +3,7 @@ import { t } from './i18n.js';
 import { ArrowLeft, ArrowRight, CalendarDays, Eye, EyeOff, LockKeyhole, UsersRound } from 'lucide-react';
 import { api, Brand, Feedback, IconButton, spaceHref } from './ui.jsx';
 
-function Password({ name, label, autoComplete }) {
+export function Password({ name, label, autoComplete }) {
   const [visible, setVisible] = useState(false);
   return <label>{label}<span className="password-field">
     <input name={name} type={visible ? 'text' : 'password'} autoComplete={autoComplete} minLength={autoComplete === 'new-password' ? 8 : undefined} maxLength={128} placeholder="••••••••" required />

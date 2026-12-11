@@ -80,4 +80,10 @@ export const englishErrors = {
   "Pilih penanggung jawab dari anggota tim ini.": "Choose an assignee from this team.",
   "Tugas sudah berubah. Buka ulang untuk mengambil versi terbaru.": "This task has changed. Reopen it to load the latest version.",
   "Item inbox tidak valid.": "This inbox item is invalid.",
+  "Halaman ini hanya untuk admin.": "Only the admin can access this page.",
+  "Username atau kata sandi admin salah.": "The admin username or password is incorrect.",
+  "Pilih rentang 7, 30, atau 90 hari.": "Choose a range of 7, 30, or 90 days.",
+  "Halaman pengguna tidak valid.": "This user page is invalid.",
+  "Pencarian pengguna tidak valid.": "This user search is invalid.",
+  "Akun pengguna tidak ditemukan.": "This user account was not found.",
 };

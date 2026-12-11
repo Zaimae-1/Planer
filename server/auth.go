@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-const accountColumns = "a.id, a.name, a.username, a.email, a.demo, a.example, a.seen, a.password, a.phone, a.language, a.avatar_revision"
+const accountColumns = "a.id, a.name, a.username, a.email, a.demo, a.example, a.seen, a.password, a.phone, a.language, a.avatar_revision, EXISTS (SELECT 1 FROM admin_account admin WHERE admin.account=a.id)"
 const cookieName = "planer_session"
 const sessionAge = 30 * 24 * time.Hour
 
@@ -31,6 +31,7 @@ type account struct {
 	space          *space
 	password       sql.NullString
 	phone          string
+	admin          bool
 }
 
 type scanner interface{ Scan(...any) error }
@@ -40,7 +41,7 @@ func readAccount(row scanner) (*account, error) {
 	var example int
 	var seen int64
 	err := row.Scan(&user.ID, &user.Name, &user.Username, &user.Email,
-		&user.Demo, &example, &seen, &user.password, &user.phone, &user.Language, &user.AvatarRevision)
+		&user.Demo, &example, &seen, &user.password, &user.phone, &user.Language, &user.AvatarRevision, &user.admin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -100,7 +101,17 @@ func (a *app) signIn(w http.ResponseWriter, user *account, status int) error {
 		return err
 	}
 	a.writeSession(w, key, int(sessionAge.Seconds()))
-	return respond(w, status, user)
+	return respondSession(w, status, user)
+}
+
+func respondSession(w http.ResponseWriter, status int, user *account) error {
+	if user == nil {
+		return respond(w, status, nil)
+	}
+	return respond(w, status, struct {
+		*account
+		Admin bool `json:"admin,omitempty"`
+	}{user, user.admin && !user.Demo})
 }
 
 func timestamp() int64 { return time.Now().UnixMilli() }
@@ -266,13 +277,17 @@ func (a *app) login(w http.ResponseWriter, r *http.Request, _ *account) error {
 	if err != nil {
 		return err
 	}
+	if !matchesPassword(user, body.Password) {
+		return denied
+	}
+	return a.signIn(w, user, 200)
+}
+
+func matchesPassword(user *account, password string) bool {
 	saved := "00000000000000000000000000000000:" + strings.Repeat("0", 64)
 	if user != nil {
 		saved = user.password.String
 	}
 	salt, _, _ := strings.Cut(saved, ":")
-	if subtle.ConstantTimeCompare([]byte(passwordHash(body.Password, salt)), []byte(saved)) != 1 || user == nil {
-		return denied
-	}
-	return a.signIn(w, user, 200)
+	return subtle.ConstantTimeCompare([]byte(passwordHash(password, salt)), []byte(saved)) == 1 && user != nil
 }

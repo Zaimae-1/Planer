@@ -29,6 +29,18 @@ Untuk menjalankan hasil build pada satu server, jalankan `npm run build` lalu `n
 
 Referensi kalender berasal dari [SKB 2026](https://www.setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2026), [SKB 2027](https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027), dan [daftar peringatan PBB](https://www.un.org/en/observances/list-days-weeks).
 
+## Dashboard admin
+
+Setelah `DATABASE_URL` mengarah ke database Planer, daftarkan satu akun yang sudah ada sebagai admin dari terminal server:
+
+```powershell
+go run ./server set-admin USERNAME
+```
+
+Akses admin mengikuti ID akun di database. Perintah ini menetapkan satu akun admin untuk database yang dipilih. Akun tersebut bisa membuka **Admin** dari menu profil atau masuk melalui `/admin` dengan username dan kata sandi akun Planer yang sama.
+
+Laporan menghitung akun terdaftar dan aktivitas sejak fitur diaktifkan. Akun demo dikecualikan. Grafik per pengguna menghitung interval lima menit yang berisi aktivitas, satu kali per akun per interval.
+
 ## Lisensi
 
 Planer dirilis dengan [lisensi MIT](LICENSE).

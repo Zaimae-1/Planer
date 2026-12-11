@@ -76,3 +76,14 @@ CREATE TABLE IF NOT EXISTS inbox_reads (
   item TEXT NOT NULL,
   PRIMARY KEY (space, account, item)
 );
+CREATE TABLE IF NOT EXISTS admin_account (
+  singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+  account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS account_activity (
+  account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  period SMALLINT NOT NULL CHECK (period BETWEEN 0 AND 287),
+  PRIMARY KEY (account, day, period)
+);
+CREATE INDEX IF NOT EXISTS activity_by_day ON account_activity(day, account);

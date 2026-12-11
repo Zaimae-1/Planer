@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, CalendarDays, ChevronDown, FlaskConical, FolderKanban, Inbox as InboxIcon, LogOut, MessageSquare, Search, Settings2, UserRoundPlus } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronDown, FlaskConical, FolderKanban, Inbox as InboxIcon, LogOut, MessageSquare, Search, Settings2, ShieldCheck, UserRoundPlus } from 'lucide-react';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/source-sans-3';
 import { AllAgenda } from './agenda.jsx';
+import { AdminPage } from './admin.jsx';
 import { PlanerAssistant } from './assistant.jsx';
 import { AssistantSettings } from './assistant-settings.jsx';
 import { AuthPage } from './auth.jsx';
@@ -18,6 +19,7 @@ import { ChooseTeam, NewTeamForm, SpacePicker } from './spaces.jsx';
 import { api, Avatar, avatarUrl, Brand, Feedback, spaceHref } from './ui.jsx';
 import { t, useLanguage } from './i18n.js';
 import { pageFor, useWorkspace, workspaceURL } from './use-workspace.js';
+import { useUsage } from './usage.js';
 import './styles.css';
 import './secondary.css';
 import './workspace.css';
@@ -29,6 +31,7 @@ import './planning.css';
 const initialUrl = workspaceURL(new URL(location.href));
 if (initialUrl.href !== location.href) history.replaceState(history.state, '', initialUrl);
 const pathname = initialUrl.pathname.replace(/\/$/, '') || '/';
+if (pathname === '/admin') document.title = 'Planer · Admin';
 const authModes = { '/login': 'login', '/register': 'register', '/join': 'join' };
 const links = [
   ['/dashboard', 'Dashboard', 'Dashboard', CalendarDays],
@@ -95,6 +98,7 @@ function Navigation({ user, space, pending, activePage }) {
         </button>
         <div className="account-menu" id={menuId} inert={!menuOpen}>
           <a href={spaceHref('/settings', space.id)} onClick={closeProfile}><Settings2 size={16} aria-hidden="true" /> {t('Pengaturan', 'Settings')}</a>
+          {user.admin && <a href={spaceHref('/admin', space.id)} onClick={closeProfile}><ShieldCheck size={16} aria-hidden="true" /> Admin</a>}
           {user.demo && <a href="/register" className="mobile-create-account"><ArrowUpRight size={16} aria-hidden="true" /> {t('Buat akun', 'Create an account')}</a>}
           <button type="button" onClick={logout}><LogOut size={16} aria-hidden="true" /> {t('Keluar', 'Log out')}</button>
           <Feedback error={error} />
@@ -109,6 +113,7 @@ function WorkspaceApp() {
   const content = useRef(null);
   const view = useRef(null);
   const { user, setUser, data, route, error, refresh, switching, switchError, switchSpace, navigate, closeLinkedDate } = useWorkspace(pathname, content, view);
+  useUsage(user && !user.demo ? user.id : null);
   const [newTeam, setNewTeam] = useState(false);
   const [chatAssistantHost, setChatAssistantHost] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -172,7 +177,7 @@ function WorkspaceApp() {
       <div className="workspace-route" ref={content} inert={switching}>
         <React.Fragment key={`${activePage}:${space.id}`}>
           {activePage === '/settings/ai' ? <AssistantSettings user={user} space={space} />
-            : activePage === '/settings' ? <SettingsPage user={user} onProfile={setUser} space={space} />
+            : activePage === '/settings' ? <SettingsPage user={user} onProfile={(profile) => setUser((current) => ({ ...profile, admin: current.admin }))} space={space} />
             : activePage === '/inbox' ? <Inbox space={space} refresh={refresh} />
               : activePage === '/projects' && space.kind === 'team' ? <Projects space={space} members={members} user={user}
                 projectId={route.searchParams.get('project')} initialTask={route.searchParams.get('task')} navigate={openRoute} />
@@ -195,4 +200,7 @@ function WorkspaceApp() {
   </div>;
 }
 
-createRoot(document.getElementById('root')).render(authModes[pathname] ? <AuthPage mode={authModes[pathname]} /> : <WorkspaceApp />);
+createRoot(document.getElementById('root')).render(
+  pathname === '/admin' ? <AdminPage />
+    : authModes[pathname] ? <AuthPage mode={authModes[pathname]} /> : <WorkspaceApp />,
+);

@@ -73,6 +73,9 @@ func (a *app) endpoint(fn handler, access string, limit int) http.HandlerFunc {
 			if access != "" && user == nil {
 				return fail(401, "Silakan masuk untuk mengakses Planer.")
 			}
+			if access == "admin" && (user.Demo || !user.admin) {
+				return fail(403, "Halaman ini hanya untuk admin.")
+			}
 			if access == "space" || access == "team" {
 				if err := a.scope(r, user); err != nil {
 					return err
@@ -188,12 +191,17 @@ func openDB(dsn string) (*sql.DB, error) {
 func (a *app) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/session", a.endpoint(func(w http.ResponseWriter, r *http.Request, user *account) error {
-		return respond(w, 200, user)
+		return respondSession(w, 200, user)
 	}, "", 0))
 	mux.HandleFunc("POST /api/demo", a.endpoint(a.demo, "", 24))
 	mux.HandleFunc("POST /api/register", a.endpoint(a.register, "", 12))
 	mux.HandleFunc("POST /api/login", a.endpoint(a.login, "", 20))
 	mux.HandleFunc("POST /api/logout", a.endpoint(a.logout, "", 0))
+	mux.HandleFunc("POST /api/admin/login", a.endpoint(a.adminLogin, "", 8))
+	mux.HandleFunc("GET /api/admin/report", a.endpoint(a.adminReport, "admin", 0))
+	mux.HandleFunc("GET /api/admin/users", a.endpoint(a.adminUsers, "admin", 0))
+	mux.HandleFunc("GET /api/admin/users/{id}/usage", a.endpoint(a.adminUserUsage, "admin", 0))
+	mux.HandleFunc("POST /api/usage", a.endpoint(a.recordUsage, "signed", 120))
 	mux.HandleFunc("GET /api/profile", a.endpoint(a.profile, "signed", 0))
 	mux.HandleFunc("PUT /api/profile", a.endpoint(a.saveProfile, "signed", 20))
 	mux.HandleFunc("PATCH /api/profile/language", a.endpoint(a.changeLanguage, "signed", 30))
@@ -243,7 +251,7 @@ func (a *app) routes() http.Handler {
 	}
 	mux.HandleFunc("GET /notes", redirectNotes)
 	mux.HandleFunc("GET /notes/{$}", redirectNotes)
-	for _, page := range []string{"/{$}", "/dashboard", "/agenda", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/inbox", "/projects", "/register", "/login", "/join"} {
+	for _, page := range []string{"/{$}", "/dashboard", "/admin", "/agenda", "/settings", "/settings/ai", "/messages", "/invite", "/notifications", "/inbox", "/projects", "/register", "/login", "/join"} {
 		mux.HandleFunc("GET "+page, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFile(w, r, "dist/index.html")
 		})
@@ -269,6 +277,16 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	if len(os.Args) > 1 {
+		if len(os.Args) != 3 || os.Args[1] != "set-admin" {
+			log.Fatal("Penggunaan: planer set-admin <username>")
+		}
+		if err := setAdmin(db, os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		log.Print("Akun admin Planer diperbarui.")
+		return
+	}
 	a := &app{db: db, secure: os.Getenv("PLANER_HTTPS") == "1", requests: make(map[string]attempt)}
 	address := net.JoinHostPort(environment("HOST", "127.0.0.1"), environment("PORT", "3001"))
 	server := &http.Server{
